@@ -1,6 +1,6 @@
 # LOS SUREÑOS TOURS — sistema de gestión
 
-Aplicación web privada e independiente de la web pública. Esta entrega inicializa únicamente la base técnica: sin módulos de negocio, entidades definitivas, migraciones, autenticación ni pantallas funcionales.
+Aplicación web privada e independiente de la web pública. La Fase 02 incorpora el modelo de dominio, persistencia EF Core/Identity y migración inicial. No incluye casos de uso transaccionales, endpoints CRUD, login ni pantallas funcionales.
 
 ## Requisitos y versiones
 
@@ -10,7 +10,7 @@ Aplicación web privada e independiente de la web pública. Esta entrega inicial
 - React **19.3.1**, TypeScript **7.0.2**, Vite **8.4.1**, plugin React **6.3.0**.
 - Tailwind CSS y plugin oficial Vite **4.3.5**.
 - xUnit **2.9.3**, adaptador Visual Studio **4.0.1**, Microsoft.NET.Test.Sdk **18.12.0**.
-- SQL Server **2022 (16.x)** o instancia compatible para la futura persistencia. No se necesita para arrancar o ejecutar las pruebas actuales. Se detectó `sqlcmd`, pero no se verificó una instancia ni se conectó a una base.
+- SQL Server **2022 (16.x)** para pruebas relacionales. Se verificó la instancia local Express 16.0.1000.6 con autenticación integrada. Las pruebas SQL usan una base temporal nueva y la eliminan; arrancar la API y ejecutar las demás pruebas no requiere una base.
 
 Versiones estables consultadas en npm y NuGet. `frontend/package-lock.json` fija el árbol exacto del frontend; paquetes NuGet con versiones explícitas.
 
@@ -68,7 +68,7 @@ Alternativamente, guardar la configuración fuera del repositorio:
 dotnet user-secrets set 'ConnectionStrings:DefaultConnection' 'Server=localhost;Database=SurenosTours;Integrated Security=True;Encrypt=True;TrustServerCertificate=True' --project backend/src/SurenosTours.Api
 ```
 
-`TrustServerCertificate=True` es solo para desarrollo. Identity se incluye como paquete preparatorio, sin registrar autenticación, usuarios, tablas ni endpoints. El modelo se decidirá después.
+`TrustServerCertificate=True` es solo para desarrollo. `ApplicationDbContext` integra el modelo Identity y sus siete tablas. Se registran IdentityCore, roles y stores, sin autenticación, endpoints de acceso ni usuarios sembrados.
 
 Fuera de Development se habilitan HSTS y redirección HTTPS. Certificados, hosts, autorización y despliegue privado se configurarán en su etapa correspondiente.
 
@@ -100,13 +100,27 @@ npm --prefix frontend run lint
 git status --short
 ```
 
-IntegrationTests comprueba health sin SQL Server, OpenAPI válido en Development y su ausencia en Production. UnitTests está preparado y no contiene pruebas: todavía no hay lógica de negocio.
+UnitTests verifica las reglas locales del dominio. IntegrationTests conserva las tres pruebas de API y añade metadatos EF y 11 pruebas SQL Server reales. Sin la variable explícita `SURENOS_TEST_SQLSERVER`, estas 11 se omiten. Configuración, seguridad y comandos en [database/README.md](database/README.md).
 
 ## Git y entorno
 
-Se conserva `main` y el remoto existente, sin commits, pushes ni despliegues. `.gitignore` excluye dependencias, compilaciones, resultados de pruebas, variables locales, secretos, certificados y archivos de base. `.env.example` se incluye sin credenciales.
+La inicialización técnica está registrada en main y dev. La Fase 02 se desarrolla en feature/database, sin commits, pushes ni despliegues en esta fase. `.gitignore` excluye dependencias, compilaciones, resultados de pruebas, variables locales, secretos, certificados y archivos de base. `.env.example` se incluye sin credenciales.
 
 El sandbox de Windows restringió la consulta de workloads en `dotnet --info` y la caché de plantillas del perfil. Se generó la solución usando temporalmente `DOTNET_CLI_HOME` en `.local/dotnet`, ignorado por Git. Ese ajuste no se requiere en una terminal normal. La restauración de paquetes requirió acceso de red fuera del sandbox.
 
-Resultados e inventario completo: [docs/initialization.md](docs/initialization.md).
+Informe histórico de inicialización: [docs/initialization.md](docs/initialization.md).
+
+## Fase 02: dominio y persistencia
+
+Once entidades de dominio, enumeraciones operativas/monetarias y ApplicationUser en Infrastructure. Las configuraciones Fluent API definen las relaciones, CHECK, índices únicos, decimal(18,2), anulación y rowversion. No hay saldos persistidos ni tablas separadas de cobros/pagos.
+
+En movimientos vinculados a cuentas, el servicio se deriva de la cuenta; TransportServiceId directo solo se usa sin cuenta. No duplicar asociaciones al consultar los ingresos/gastos de un servicio. Confirmación atómica, sobrepagos y cancelaciones coordinadas se implementarán posteriormente en Application.
+
+- [Diccionario de datos](docs/database/data-dictionary.md).
+- [Modelo entidad-relación](docs/database/entity-relationship.md).
+- [Reglas implementadas y pendientes](docs/database/business-rules.md).
+- [Decisiones técnicas y pendientes](docs/database/pending-decisions.md).
+- [Informe e inventario de la Fase 02](docs/database/phase-02-report.md).
+
+La migración InitialDomainModel y su script SQL están disponibles para revisión. No se aplica ninguna migración durante el arranque. No se modificaron bases de aplicación ni el frontend.
 

@@ -1,0 +1,66 @@
+# Reglas de negocio e integridad
+
+Estado de la Fase 02. Fuente: entidades de Domain, configuraciones de Infrastructure y migración InitialDomainModel. **Definir una columna, enumeración o token no equivale a implementar un proceso transaccional.**
+
+## Reglas implementadas
+
+| Regla | Dominio | Persistencia / alcance efectivo |
+|---|---|---|
+| Clientes particulares | Customer tiene FirstName y LastName; sin entidades jurídicas | Customers sin razón social ni campos fiscales |
+| Conductores y vehículos propios | Driver y Vehicle; IsActive y desactivación lógica | Tablas propias, sin gestión especializada de flota |
+| Un servicio de ida o ida y vuelta | TripType OneWay/RoundTrip; precio total en TransportService | CHECK de TripType; no se duplica un servicio por retorno |
+| Uno o dos trayectos | Constructor crea Outbound. AddLeg rechaza duplicados; OneWay no admite otro; RoundTrip admite Return | UNIQUE(TransportServiceId, LegType) y CHECK de LegType permiten como máximo dos tipos. SQL por sí solo no exige un mínimo ni impide Return en OneWay: la compatibilidad con TripType es de dominio |
+| Horarios individuales | Cada ServiceLeg tiene origen, destino y salida/llegada UTC; llegada posterior a salida | CHECK ArrivalAt > DepartureAt; índices por DriverId/VehicleId y rango horario preparan consultas futuras, sin impedir solapamientos |
+| Asignaciones pendientes | DriverId y VehicleId opcionales. Assign exige recursos activos y trayecto Pending | FK opcionales. CHECK impide ServiceLeg Confirmed/InProgress/Completed sin ambas asignaciones; no valida el estado del servicio padre |
+| Pasajeros y capacidad positivos | Constructores rechazan cero y negativos | CHECK en PassengerCount y Capacity; todavía no se compara capacidad con pasajeros |
+| Código y placa únicos | Trim y mayúsculas en constructores | Índices únicos sobre Code y LicensePlate. La comparación de estas columnas usa la collation de la base |
+| Importes positivos | Guard.Money rechaza cero, negativos, más de dos decimales y desborde de decimal(18,2) | Cinco columnas monetarias decimal(18,2), con CHECK > 0. SQL Server puede redondear entradas SQL con más de dos decimales; la validación de escala previa está en dominio |
+| DOP y USD | Currency validada como enum | varchar(3), collation binaria y CHECK IN ('DOP','USD') en las cinco entidades monetarias |
+| Un abono usa moneda de su cuenta | Factories ForAccount toman Currency de la cuenta | FK compuesta (AccountReceivableId, Currency) o (AccountPayableId, Currency) a AK (Id, Currency), sin sumar monedas distintas |
+| Una cuenta por cobrar por servicio | AccountReceivable copia servicio, importe y moneda del precio acordado | TransportServiceId obligatorio, FK y UNIQUE; garantiza cero o una cuenta, no su creación automática al confirmar |
+| Una cuenta por pagar puede no tener servicio | AccountPayable admite TransportServiceId NULL | FK opcional; CreditorName textual, sin módulo de proveedores |
+| Ingresos y gastos independientes | Factories Standalone permiten no asociar cuenta ni servicio | Ambas FK opcionales; categoría de gasto obligatoria |
+| Un solo vínculo de servicio por movimiento | ForAccount guarda cuenta y deja TransportServiceId NULL; ResolveTransportServiceId exige la cuenta correcta. Standalone puede guardar servicio directo | CHECK: cuenta NULL OR servicio directo NULL. El servicio de un abono se deriva de la cuenta; **no existen dos referencias de servicio que puedan contradecirse** |
+| Cobros y pagos sin tablas duplicadas | IncomeTransaction cobra AccountsReceivable; ExpenseTransaction paga AccountsPayable | No existen tablas Payment/Collection separadas |
+| Saldo calculado, sin edición manual | CalculateOutstandingBalance exige movimientos de la cuenta y moneda correctas, rechaza IDs repetidos y excluye movimientos IsVoided | No hay columnas Balance/PaidAmount ni saldos editables; el llamador debe cargar el libro completo y consistente |
+| Anticipos y abonos parciales representables | ForAccount admite importes menores al de cuenta; pruebas cubren saldo parcial | Varias transacciones por cuenta. No implementa un flujo de cobro, una confirmación ni una autorización |
+| Anulación conservando historial | Void conserva importe y asociación; registra motivo, instante y usuario; rechaza motivo vacío y segunda anulación | CHECK de coherencia de IsVoided/VoidedAt/VoidReason; SaveChanges/SaveChangesAsync rechazan eliminación física de FinancialRecord |
+| Concurrencia optimista de registros | RowVersion de servicio, cuentas y movimientos | SQL rowversion y concurrencia EF. Se verificó conflicto real al anular el mismo movimiento desde dos contextos |
+| Sin cascadas históricas o financieras | Sin métodos de borrado financiero | Todas las 42 FK usan NO ACTION, incluidas Identity y auditoría |
+| Campos de responsabilidad | CreatedAt/By, UpdatedAt/By en registros de dominio; VoidedAt/By y motivo en registros financieros | FK a AspNetUsers, nullable para operaciones del sistema. Cambios mediante métodos del dominio registran UpdatedAt/By; no hay un interceptor que capture modificaciones arbitrarias |
+| Auditoría explícita | AuditLog guarda evento, entidad, ID, descripción y actor | SaveChanges rechaza actualización/eliminación de AuditLog. EntityType/EntityId son referencia polimórfica sin FK |
+| Modelo de usuarios | ApplicationUser en Infrastructure hereda de IdentityUser<Guid> | Siete tablas Identity, AddIdentityCore/roles/stores. No hay login, endpoints, políticas, usuarios iniciales ni roles sembrados |
+
+## Vínculo canónico de movimientos
+
+Un cobro de un servicio se registra una sola vez:
+
+1. AccountsReceivable referencia TransportServices.
+2. IncomeTransactions referencia AccountsReceivable y su Currency; su TransportServiceId directo queda NULL.
+3. Para consultar los ingresos del servicio, se combinan movimientos directos (sin cuenta) y movimientos cuya cuenta pertenece al servicio. No se debe consultar solamente IncomeTransactions.TransportServiceId.
+
+Los pagos siguen el mismo criterio con AccountsPayable. Una obligación sin servicio genera pagos sin servicio; no puede añadirse un servicio contradictorio al pago. No se confunde NULL con un servicio desconocido ni se necesita una FK compuesta con servicio nullable. La FK compuesta de moneda siempre referencia columnas no nulas de la cuenta.
+
+Una cuenta con movimientos no puede cambiar de moneda sin invalidar su clave alternativa; el dominio no expone métodos para cambiar moneda o servicio de una cuenta existente. Reclasificación, corrección y autorización quedan pendientes. EF no detecta por rowversion de la cuenta la mera inserción de otro movimiento.
+
+## Pendientes de implementación transaccional en Application
+
+| Proceso | Falta implementar | Protección existente que no completa el proceso |
+|---|---|---|
+| Confirmar servicio | Validar itinerario completo (1 para OneWay, 2 para RoundTrip), asignaciones, disponibilidad y capacidad; transición de estado y creación de una cuenta por cobrar **en la misma transacción**, con reintentos/idempotencia | Status enum, AddLeg, rowversion del servicio e índice único de cuenta. No hay método ni handler de confirmación |
+| Evitar sobrepagos | Cargar movimientos vigentes, recalcular saldo y registrar abono atómicamente; elegir aislamiento/bloqueo por cuenta, tocar su versión y resolver conflictos/reintentos | FK de moneda y rowversion por registro. No se bloquean sobrepagos ni inserciones concurrentes de abonos; el cálculo puede devolver saldo negativo |
+| Cancelar servicio o cuenta | Definir transiciones, permisos, efectos sobre trayectos/cuentas/anticipos y auditoría atómica | Void anula un registro aislado; no coordina el agregado ni revierte abonos |
+| Asignar recursos | Verificar capacidad, vigencia/licencia, horarios entre servicios y orden temporal del retorno; confirmar o reasignar atómicamente | IDs opcionales, recursos activos en Assign, fechas e índices. Los índices no son exclusiones de intervalos |
+| Cambiar estados operativos | Máquina de estados y coordinación de ServiceStatus/ServiceLegStatus | Valores permitidos por enums y CHECK; no existe un flujo operativo |
+| Estado financiero | Proyección de pendiente/parcial/pagado/vencido/anulado desde importe, movimientos vigentes, DueDate e IsVoided; definir precedencia | No se almacena FinancialStatus. Método calcula saldo, sin generar el estado ni una pantalla |
+| Auditoría automática | Generar AuditLog junto con cada operación, resolver actor autenticado y filtrar información sensible | Entidad y FK listas; los logs se crean explícitamente. No hay captura automática |
+| Informes monetarios | Agrupar por moneda; acordar tipos de cambio si se necesitan conversiones | No hay servicio de conversión, suma global multimoneda ni tipos de cambio |
+| Autenticación/autorización | Flujos Identity, creación segura de propietario/administrativos, roles y permisos | Solo modelo y stores; sin AddAuthentication, cookies, JWT, login o interfaces |
+
+## Límites explícitos
+
+- Los cálculos de saldo requieren el conjunto **completo** de movimientos de la cuenta. No usar colecciones parciales, paginadas o lecturas concurrentes sin estrategia transaccional. Anular una cuenta no equivale a saldo cero; la condición de anulación debe evaluarse aparte.
+- Las protecciones de SaveChanges no interceptan SQL directo, ExecuteDelete/ExecuteUpdate ni herramientas externas. NO ACTION evita borrar registros referenciados, pero no impide por sí solo borrar una transacción aislada. No hay triggers de inmutabilidad ni permisos SQL finos implementados; se deberán restringir los accesos antes de producción.
+- No se implementan devoluciones automáticas, conciliación bancaria, asientos contables, facturación fiscal, fiscalidad ni gestión especializada de flota.
+- Ningún endpoint CRUD, login ni frontend nuevo forma parte de esta fase.
+- Las pruebas de metadatos EF verifican configuración; las pruebas SqlServerPersistenceTests verifican restricciones ejecutadas en SQL Server real. No se utiliza InMemory.
