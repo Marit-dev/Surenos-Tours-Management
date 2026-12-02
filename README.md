@@ -1,6 +1,6 @@
 # LOS SUREÑOS TOURS — sistema de gestión
 
-Aplicación web privada e independiente de la web pública. La Fase 02 incorpora el modelo de dominio, persistencia EF Core/Identity y migración inicial. No incluye casos de uso transaccionales, endpoints CRUD, login ni pantallas funcionales.
+Aplicación web privada e independiente de la web pública. Incluye el modelo de dominio/persistencia de la Fase 02 y la autenticación, autorización y gestión de usuarios del backend de la Fase 03. Sin módulos de negocio ni pantallas funcionales.
 
 ## Requisitos y versiones
 
@@ -68,7 +68,7 @@ Alternativamente, guardar la configuración fuera del repositorio:
 dotnet user-secrets set 'ConnectionStrings:DefaultConnection' 'Server=localhost;Database=SurenosTours;Integrated Security=True;Encrypt=True;TrustServerCertificate=True' --project backend/src/SurenosTours.Api
 ```
 
-`TrustServerCertificate=True` es solo para desarrollo. `ApplicationDbContext` integra el modelo Identity y sus siete tablas. Se registran IdentityCore, roles y stores, sin autenticación, endpoints de acceso ni usuarios sembrados.
+`TrustServerCertificate=True` es solo para desarrollo. `ApplicationDbContext` integra Identity. La autenticación usa cookies HttpOnly y CSRF; no hay registro público, JWT ni usuarios sembrados. La base permanente autorizada es SurenosToursManagementDev, configurada mediante User Secrets fuera del repositorio.
 
 Fuera de Development se habilitan HSTS y redirección HTTPS. Certificados, hosts, autorización y despliegue privado se configurarán en su etapa correspondiente.
 
@@ -83,7 +83,7 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Vite escucha en `http://localhost:5173`. Solo se muestra un marcador estático. `VITE_API_BASE_URL` está preparado sin cliente HTTP ni peticiones todavía. Las variables `VITE_*` son públicas: nunca colocar secretos en ellas. Actualmente no se requiere CORS.
+Vite escucha en `http://localhost:5173` y reenvía `/api` a la API local. Solo se muestra un marcador estático. `VITE_API_BASE_URL=/api` documenta el futuro cliente, sin pantallas ni peticiones implementadas. Las variables `VITE_*` son públicas: nunca colocar secretos en ellas. No se habilita CORS.
 
 TypeScript configura `strict: true` en aplicación y herramientas. Tailwind CSS 4 usa `@tailwindcss/vite` y `@theme` en `src/index.css`: primary `#056C6B`, secondary `#123F3B`, accent `#FFB000`, turquoise `#007F83`, background `#FAF9F3`, muted `#EAF0E6`.
 
@@ -100,11 +100,11 @@ npm --prefix frontend run lint
 git status --short
 ```
 
-UnitTests verifica las reglas locales del dominio. IntegrationTests conserva las tres pruebas de API y añade metadatos EF y 11 pruebas SQL Server reales. Sin la variable explícita `SURENOS_TEST_SQLSERVER`, estas 11 se omiten. Configuración, seguridad y comandos en [database/README.md](database/README.md).
+UnitTests verifica dominio y contratos de seguridad. IntegrationTests incluye regresión API, metadatos EF, políticas y autenticación HTTP real con SQL Server. Sin la variable explícita `SURENOS_TEST_SQLSERVER`, las pruebas SQL se omiten. Las fixtures sustituyen la conexión y crean bases temporales; nunca ejecutan pruebas contra la base de desarrollo permanente. Configuración en [database/README.md](database/README.md).
 
 ## Git y entorno
 
-La inicialización técnica está registrada en main y dev. La Fase 02 se desarrolla en feature/database, sin commits, pushes ni despliegues en esta fase. `.gitignore` excluye dependencias, compilaciones, resultados de pruebas, variables locales, secretos, certificados y archivos de base. `.env.example` se incluye sin credenciales.
+La Fase 02 está integrada en dev. La Fase 03 se revisa en feature/authentication para su integración en dev. `.gitignore` excluye dependencias, compilaciones, resultados de pruebas, variables locales, secretos, certificados y archivos de base. `.env.example` se incluye sin credenciales.
 
 El sandbox de Windows restringió la consulta de workloads en `dotnet --info` y la caché de plantillas del perfil. Se generó la solución usando temporalmente `DOTNET_CLI_HOME` en `.local/dotnet`, ignorado por Git. Ese ajuste no se requiere en una terminal normal. La restauración de paquetes requirió acceso de red fuera del sandbox.
 
@@ -122,5 +122,16 @@ En movimientos vinculados a cuentas, el servicio se deriva de la cuenta; Transpo
 - [Decisiones técnicas y pendientes](docs/database/pending-decisions.md).
 - [Informe e inventario de la Fase 02](docs/database/phase-02-report.md).
 
-La migración InitialDomainModel y su script SQL están disponibles para revisión. No se aplica ninguna migración durante el arranque. No se modificaron bases de aplicación ni el frontend.
+La migración InitialDomainModel y su script SQL se conservan sin cambios. No se aplica ninguna migración durante el arranque.
+
+## Fase 03: autenticación y usuarios
+
+- [Autenticación, cookies, CSRF y HTTPS](docs/security/authentication.md).
+- [Roles, políticas, auditoría y bootstrap seguro](docs/security/authorization.md).
+- [Contratos de API e integración React](docs/api/auth-contracts.md).
+- [Informe de la Fase 03](docs/authentication/phase-03-report.md).
+
+La migración nueva UniqueUserEmail agrega unicidad al correo normalizado. Ambas migraciones se aplicaron exclusivamente a la base autorizada SurenosToursManagementDev. Los roles Administrator y Administrative están inicializados; no hay administrador creado porque sus credenciales deben suministrarse externamente.
+
+Los comandos explícitos `--initialize-security` y `--bootstrap-admin` están documentados en autorización. El bootstrap no se ejecuta al arrancar HTTP, no contiene contraseñas predeterminadas y no cambia credenciales de administradores existentes. Login/logout y demás mutaciones requieren CSRF. Los cambios de seguridad y el logout invalidan sesiones existentes mediante SecurityStamp comprobado en cada solicitud.
 

@@ -106,7 +106,12 @@ Generado desde las FK efectivamente configuradas en ApplicationDbContext. Entity
 En movimientos, TransportServiceId es un vínculo directo exclusivo sin cuenta. Con cuenta, el servicio se obtiene a través de AccountsReceivable o AccountsPayable. No duplicar ambos caminos ni contar dos veces un movimiento. Las FK compuestas a cuentas incluyen Currency.
 
 """);
-er.AppendLine().AppendLine(new string((char)96, 3) + "mermaid").AppendLine("erDiagram");
+var migrations = string.Join(", ", context.Database.GetMigrations());
+dictionary.AppendLine().AppendLine($"Migraciones incluidas en el modelo: {migrations}.").AppendLine();
+dictionary.AppendLine("UniqueUserEmail convierte EmailIndex en UNIQUE sobre AspNetUsers.NormalizedEmail, filtrado por IS NOT NULL. La unicidad corresponde al correo normalizado de Identity, no a Email sin normalizar. El filtro permite múltiples NULL para compatibilidad con el esquema original; las altas mediante la API exigen correo válido y único.").AppendLine();
+// UK in the ER diagram marks a unique single-column index, including filtered indexes.
+er.AppendLine().AppendLine($"Migraciones incluidas: {migrations}. UniqueUserEmail no agrega entidades ni FK; marca NormalizedEmail como UK por EmailIndex UNIQUE filtrado (IS NOT NULL). Los campos NULL no quedan sujetos a esa unicidad.").AppendLine();
+er.AppendLine(new string((char)96, 3) + "mermaid").AppendLine("erDiagram");
 foreach (var entity in entities)
 {
     var table = entity.GetTableName()!;

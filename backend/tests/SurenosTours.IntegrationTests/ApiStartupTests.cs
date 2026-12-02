@@ -30,6 +30,15 @@ public sealed class ApiStartupTests
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.StartsWith("3.", document.RootElement.GetProperty("openapi").GetString());
         Assert.True(document.RootElement.TryGetProperty("paths", out _));
+        var paths = document.RootElement.GetProperty("paths");
+        var login = paths.GetProperty("/api/auth/login").GetProperty("post");
+        Assert.Contains(login.GetProperty("parameters").EnumerateArray(),
+            parameter => parameter.GetProperty("name").GetString() == "X-CSRF-TOKEN" &&
+                         parameter.GetProperty("required").GetBoolean());
+        var me = paths.GetProperty("/api/auth/me").GetProperty("get");
+        Assert.True(me.TryGetProperty("security", out _));
+        Assert.Equal("cookie", document.RootElement.GetProperty("components").GetProperty("securitySchemes")
+            .GetProperty("SessionCookie").GetProperty("in").GetString());
     }
 
     [Fact]

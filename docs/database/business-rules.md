@@ -2,6 +2,12 @@
 
 Estado de la Fase 02. Fuente: entidades de Domain, configuraciones de Infrastructure y migración InitialDomainModel. **Definir una columna, enumeración o token no equivale a implementar un proceso transaccional.**
 
+## Actualización del esquema en Fase 03
+
+La migración independiente 20261202120416_UniqueUserEmail convierte EmailIndex de AspNetUsers.NormalizedEmail en un índice UNIQUE filtrado por IS NOT NULL. Identity normaliza el correo y la API exige correo válido y único. La restricción SQL protege también ante inserciones concurrentes o escrituras que omitan la validación de Identity; permite varios NULL heredados del esquema original, sin permitir login sin correo.
+
+No se alteran InitialDomainModel, las entidades de Domain, las 18 tablas ni las 42 FK. El diccionario y el diagrama reflejan este índice nuevo. Las reglas de autenticación, autorización, revocación de sesiones y protección del último administrador de la Fase 03 se documentan en [autenticación](../security/authentication.md) y [autorización](../security/authorization.md). Las secciones restantes conservan el alcance de negocio de la Fase 02; los casos de uso financieros y operativos siguen pendientes.
+
 ## Reglas implementadas
 
 | Regla | Dominio | Persistencia / alcance efectivo |

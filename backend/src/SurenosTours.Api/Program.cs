@@ -1,15 +1,51 @@
 using SurenosTours.Infrastructure;
+using Microsoft.AspNetCore.DataProtection;
+using SurenosTours.Api.Security;
+using SurenosTours.Application.Security;
 
-var builder = WebApplication.CreateBuilder(args);
+var initializeRoles = args.Contains("--initialize-security", StringComparer.Ordinal);
+var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
+if (initializeRoles && bootstrapAdmin) throw new ArgumentException("Choose a single initialization mode.");
+var builder = WebApplication.CreateBuilder(args.Where(x => x is not "--initialize-security" and not "--bootstrap-admin").ToArray());
 
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddOpenApi();
+builder.Services.AddSecurityOpenApi(builder.Environment);
 builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
+builder.Services.AddDataProtection().SetApplicationName("SurenosToursManagement");
+builder.Services.AddApiSecurity(builder.Environment);
 
 var app = builder.Build();
 
+// Explicit command modes only. Normal startup never migrates or bootstraps accounts.
+if (initializeRoles || bootstrapAdmin)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var initializer = scope.ServiceProvider.GetRequiredService<ISecurityInitializer>();
+    if (initializeRoles)
+    {
+        var result = await initializer.InitializeRolesAsync(CancellationToken.None);
+        Console.WriteLine(result.Succeeded ? "Security roles initialized." : result.Failure!.Code);
+        Environment.ExitCode = result.Succeeded ? 0 : 1;
+    }
+    else
+    {
+        var result = await initializer.BootstrapAdministratorAsync(new BootstrapAdministratorRequest
+        {
+            Email = builder.Configuration["Bootstrap:Email"] ?? string.Empty,
+            DisplayName = builder.Configuration["Bootstrap:DisplayName"] ?? string.Empty,
+            Password = builder.Configuration["Bootstrap:Password"] ?? string.Empty
+        }, CancellationToken.None);
+        Console.WriteLine(result.Succeeded
+            ? result.Value!.Created ? "Initial administrator created." : "Administrator already exists; no credentials changed."
+            : result.Failure!.Code);
+        Environment.ExitCode = result.Succeeded ? 0 : 1;
+    }
+    return;
+}
+
 app.UseExceptionHandler();
+app.UseStatusCodePages(ApiSecurityConfiguration.WriteStatusProblemAsync);
 
 if (app.Environment.IsDevelopment())
 {
@@ -20,6 +56,21 @@ else
     app.UseHsts();
     app.UseHttpsRedirection();
 }
+
+app.UseRouting();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers.Pragma = "no-cache";
+    }
+    await next(context);
+});
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
+app.MapSecurityEndpoints();
 
 // Liveness only: does not open a database connection.
 app.MapHealthChecks("/health");

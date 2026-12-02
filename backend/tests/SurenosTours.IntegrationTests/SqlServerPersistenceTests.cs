@@ -38,7 +38,7 @@ public sealed class SqlServerPersistenceTests(SqlServerDatabaseFixture database)
     {
         await using var context = database.CreateContext();
         var migrations = await context.Database.GetAppliedMigrationsAsync();
-        Assert.Single(migrations);
+        Assert.Equal(2, migrations.Count());
         Assert.Empty(await context.Database.GetPendingMigrationsAsync());
         Assert.False(context.Database.HasPendingModelChanges());
         Assert.True(await context.Database.CanConnectAsync());
@@ -208,5 +208,16 @@ public sealed class SqlServerPersistenceTests(SqlServerDatabaseFixture database)
         var legId = service.Legs.Single().Id;
         await AssertConstraint(() => context.Database.ExecuteSqlInterpolatedAsync(
             $"UPDATE ServiceLegs SET Status = 'Confirmed' WHERE Id = {legId}"), 547);
+    }
+
+    [SqlServerFact]
+    public async Task Database_enforces_unique_normalized_email_independently_of_Identity_validation()
+    {
+        await using var context = database.CreateContext();
+        var email = Code() + "@EXAMPLE.TEST";
+        context.Users.Add(new ApplicationUser { Id = Guid.NewGuid(), NormalizedEmail = email, DisplayName = "First" });
+        await context.SaveChangesAsync();
+        context.Users.Add(new ApplicationUser { Id = Guid.NewGuid(), NormalizedEmail = email, DisplayName = "Second" });
+        await AssertConstraint(() => context.SaveChangesAsync(), 2601, 2627);
     }
 }

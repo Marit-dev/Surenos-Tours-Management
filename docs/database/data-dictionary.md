@@ -4,6 +4,11 @@ Generado desde el modelo de diseño real de ApplicationDbContext mediante databa
 
 Guid de dominio se asigna en C#, sin NEWID() predeterminado SQL. Fechas UTC se inicializan en C# y tienen respaldo SQL donde se indica. Enumeraciones almacenadas como texto. No hay columnas de saldo. Reglas transaccionales pendientes en business-rules.md.
 
+Migraciones incluidas en el modelo: 20261202112711_InitialDomainModel, 20261202120416_UniqueUserEmail.
+
+UniqueUserEmail convierte EmailIndex en UNIQUE sobre AspNetUsers.NormalizedEmail, filtrado por IS NOT NULL. La unicidad corresponde al correo normalizado de Identity, no a Email sin normalizar. El filtro permite múltiples NULL para compatibilidad con el esquema original; las altas mediante la API exigen correo válido y único.
+
+
 ## AccountsPayable
 
 Entidad: AccountPayable.
@@ -158,7 +163,7 @@ Entidad: ApplicationUser.
 | IsActive | Disponibilidad lógica; no elimina historial. | bit | — | No | No | — | — | — | 1 |
 | LockoutEnabled | Habilita bloqueo de Identity. | bit | — | No | No | — | — | — | — |
 | LockoutEnd | Fin del bloqueo de Identity. | datetimeoffset | — | Sí | No | — | — | — | — |
-| NormalizedEmail | Correo normalizado. | nvarchar(256) | 256 | Sí | No | — | — | EmailIndex (NormalizedEmail) | — |
+| NormalizedEmail | Correo normalizado. | nvarchar(256) | 256 | Sí | No | — | — | EmailIndex (NormalizedEmail) UNIQUE WHERE [NormalizedEmail] IS NOT NULL | — |
 | NormalizedUserName | Nombre de usuario normalizado. | nvarchar(256) | 256 | Sí | No | — | — | UserNameIndex (NormalizedUserName) UNIQUE WHERE [NormalizedUserName] IS NOT NULL | — |
 | PasswordHash | Hash de Identity; no se crean usuarios ni contraseñas en esta fase. | nvarchar(max) | max | Sí | No | — | — | — | — |
 | PhoneNumber | Teléfono de Identity. | nvarchar(max) | max | Sí | No | — | — | — | — |

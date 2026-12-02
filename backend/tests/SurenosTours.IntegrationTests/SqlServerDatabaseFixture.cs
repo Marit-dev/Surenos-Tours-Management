@@ -20,6 +20,7 @@ public sealed class SqlServerDatabaseFixture : IAsyncLifetime
     private string? _masterConnection;
     private string? _databaseConnection;
     private bool _created;
+    public string ConnectionString => _databaseConnection ?? throw new InvalidOperationException("SQL fixture is not initialized.");
 
     public ApplicationDbContext CreateContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()
         .UseSqlServer(_databaseConnection ?? throw new InvalidOperationException("SQL fixture is not initialized.")).Options);

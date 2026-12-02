@@ -11,5 +11,7 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
         builder.Property(x => x.DisplayName).HasMaxLength(200).IsRequired();
         builder.Property(x => x.IsActive).HasDefaultValue(true);
         builder.Property(x => x.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
+        builder.HasIndex(x => x.NormalizedEmail).HasDatabaseName("EmailIndex")
+            .IsUnique().HasFilter("[NormalizedEmail] IS NOT NULL");
     }
 }

@@ -4,6 +4,8 @@ Generado desde las FK efectivamente configuradas en ApplicationDbContext. Entity
 
 En movimientos, TransportServiceId es un vínculo directo exclusivo sin cuenta. Con cuenta, el servicio se obtiene a través de AccountsReceivable o AccountsPayable. No duplicar ambos caminos ni contar dos veces un movimiento. Las FK compuestas a cuentas incluyen Currency.
 
+Migraciones incluidas: 20261202112711_InitialDomainModel, 20261202120416_UniqueUserEmail. UniqueUserEmail no agrega entidades ni FK; marca NormalizedEmail como UK por EmailIndex UNIQUE filtrado (IS NOT NULL). Los campos NULL no quedan sujetos a esa unicidad.
+
 ```mermaid
 erDiagram
     AccountsPayable {
@@ -85,7 +87,7 @@ erDiagram
         bit IsActive
         bit LockoutEnabled
         datetimeoffset LockoutEnd
-        nvarchar_256 NormalizedEmail
+        nvarchar_256 NormalizedEmail UK
         nvarchar_256 NormalizedUserName UK
         nvarchar PasswordHash
         nvarchar PhoneNumber
