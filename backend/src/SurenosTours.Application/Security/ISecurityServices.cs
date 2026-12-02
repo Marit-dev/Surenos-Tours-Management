@@ -10,7 +10,7 @@ public interface IAccountAccess
 
 public interface IUserAdministration
 {
-    Task<SecurityResult<UserPage>> ListAsync(int page, int pageSize, CancellationToken cancellationToken);
+    Task<SecurityResult<UserPage>> ListAsync(int page, int pageSize, CancellationToken cancellationToken, string? search = null, bool? isActive = null);
     Task<SecurityResult<UserResponse>> GetAsync(Guid userId, CancellationToken cancellationToken);
     Task<SecurityResult<UserResponse>> CreateAsync(Guid actorId, CreateUserRequest request, CancellationToken cancellationToken);
     Task<SecurityResult<UserResponse>> UpdateAsync(Guid actorId, Guid userId, UpdateUserRequest request, CancellationToken cancellationToken);

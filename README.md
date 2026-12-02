@@ -83,7 +83,7 @@ Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Vite escucha en `http://localhost:5173` y reenvía `/api` a la API local. Solo se muestra un marcador estático. `VITE_API_BASE_URL=/api` documenta el futuro cliente, sin pantallas ni peticiones implementadas. Las variables `VITE_*` son públicas: nunca colocar secretos en ellas. No se habilita CORS.
+Vite escucha en `http://localhost:5173` y reenvía `/api` a la API local en el puerto 5080. El frontend incluye acceso, estructura privada, cuenta personal y gestión de usuarios integrada con la API. `VITE_API_BASE_URL=/api` debe ser una ruta relativa del mismo origen. Las variables `VITE_*` son públicas: nunca colocar secretos en ellas. No se habilita CORS. Consultar [frontend/README.md](frontend/README.md) para rutas y validación.
 
 TypeScript configura `strict: true` en aplicación y herramientas. Tailwind CSS 4 usa `@tailwindcss/vite` y `@theme` en `src/index.css`: primary `#056C6B`, secondary `#123F3B`, accent `#FFB000`, turquoise `#007F83`, background `#FAF9F3`, muted `#EAF0E6`.
 
@@ -97,6 +97,7 @@ dotnet test SurenosTours.sln --no-build
 npm --prefix frontend run typecheck
 npm --prefix frontend run build
 npm --prefix frontend run lint
+npm --prefix frontend run test
 git status --short
 ```
 
@@ -135,3 +136,7 @@ La migración nueva UniqueUserEmail agrega unicidad al correo normalizado. Ambas
 
 Los comandos explícitos `--initialize-security` y `--bootstrap-admin` están documentados en autorización. El bootstrap no se ejecuta al arrancar HTTP, no contiene contraseñas predeterminadas y no cambia credenciales de administradores existentes. Login/logout y demás mutaciones requieren CSRF. Los cambios de seguridad y el logout invalidan sesiones existentes mediante SecurityStamp comprobado en cada solicitud.
 
+
+## Fase 04A: frontend administrativo
+
+Acceso, estructura privada, cuenta y gestión de usuarios con búsqueda/estado/paginación en servidor. Se conserva la identidad visual aprobada. [Informe, pruebas y limitaciones](docs/frontend/phase-04a-report.md) y [evidencias sin datos personales](docs/evidence/frontend/README.md).

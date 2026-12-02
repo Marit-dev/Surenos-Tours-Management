@@ -22,7 +22,7 @@ Base de rutas: /api. JSON en camelCase. Rutas documentadas también en /openapi/
 | POST /auth/logout | Autenticado y CSRF | Sin body | 204: revoca todas sus sesiones y elimina cookie |
 | GET /auth/me | Autenticado | Sin body | 200: usuario público |
 | POST /auth/change-password | Autenticado y CSRF | currentPassword, newPassword | 204: cambia contraseña y cierra todas las sesiones |
-| GET /users?page=1&pageSize=20 | Administrator | page 1..100000, pageSize 1..100 | 200: items, page, pageSize, totalCount |
+| GET /users?page=1&pageSize=20&search=texto&isActive=true | Administrator | page 1..100000, pageSize 1..100; search opcional hasta 254 caracteres; isActive opcional | 200: items, page, pageSize, totalCount |
 | GET /users/{id} | Administrator | Guid en ruta | 200: usuario público |
 | POST /users | Administrator y CSRF | email, displayName, password, role | 201: usuario público y Location /api/users/{id} |
 | PUT /users/{id} | Administrator y CSRF | email, displayName | 200: usuario actualizado; revoca sesiones |
@@ -32,9 +32,9 @@ Base de rutas: /api. JSON en camelCase. Rutas documentadas también en /openapi/
 
 El prefijo /api se aplica a todas las rutas de la tabla. La paginación consulta usuarios activos e inactivos; no expone campos internos de Identity.
 
-## Integración React futura
+## Integración React
 
-Producción: mismo origen HTTPS para React y /api. Desarrollo: Vite ya reenvía /api al backend local; no hay CORS con credenciales ni orígenes comodín. No se creó ninguna interfaz.
+Producción: mismo origen HTTPS para React y /api. Desarrollo: Vite reenvía /api al backend local; no hay CORS con credenciales ni orígenes comodín. El frontend implementa acceso, estructura privada, cuenta personal y gestión de usuarios. Rutas, seguridad y comandos en [frontend/README.md](../../frontend/README.md).
 
 Ejemplo conceptual de cliente (no incluye credenciales reales ni implementa una pantalla):
 
@@ -69,3 +69,5 @@ Un cambio de rol, estado o contraseña puede invalidar otras pestañas; deben tr
 ## Alcance
 
 No se implementan registro público, recuperación por correo, cambio forzado de contraseña, MFA, refresh tokens, JWT ni administración de módulos de negocio. Las políticas para esos módulos están definidas, pero sus endpoints aún no existen.
+
+La búsqueda aplica coincidencia literal de fragmentos de nombre/correo (Contains parametrizado, según la intercalación SQL Server), con recorte de espacios y máximo 254 caracteres. Búsqueda y estado se aplican antes de contar/paginar, con orden estable por correo e Id; sin filtros se conserva el comportamiento anterior. No se requieren migraciones.

@@ -49,6 +49,38 @@ public sealed class AuthenticationTests : IAsyncLifetime
         await _database.DisposeAsync();
     }
 
+    [SqlServerFact]
+    public async Task Server_filters_apply_before_count_and_pagination_and_preserve_permissions()
+    {
+        using var administrator = await AdministratorAsync();
+        var password = Credential();
+        var first = await CreateUserAsync(administrator, "filter-a@example.test", password);
+        var second = await CreateUserAsync(administrator, "filter-b@example.test", Credential());
+        using var disable = await administrator.SendAsync(HttpMethod.Patch, $"/api/users/{second.Id}/status", new UserStatusRequest { IsActive = false });
+        Assert.Equal(HttpStatusCode.NoContent, disable.StatusCode);
+        using var response = await administrator.Client.GetAsync("/api/users?search=FILTER-&pageSize=1&page=2");
+        var page = (await response.Content.ReadFromJsonAsync<UserPage>())!;
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal(second.Id, Assert.Single(page.Items).Id);
+        using var inactive = await administrator.Client.GetAsync("/api/users?search=filter-&isActive=false&pageSize=1");
+        var filtered = (await inactive.Content.ReadFromJsonAsync<UserPage>())!;
+        Assert.Equal(1, filtered.TotalCount);
+        Assert.Equal(second.Id, Assert.Single(filtered.Items).Id);
+        using var active = await administrator.Client.GetAsync("/api/users?search=filter-&isActive=true");
+        Assert.Equal(first.Id, Assert.Single((await active.Content.ReadFromJsonAsync<UserPage>())!.Items).Id);
+        using var name = await administrator.Client.GetAsync("/api/users?search=Test%20employee");
+        Assert.Equal(2, (await name.Content.ReadFromJsonAsync<UserPage>())!.TotalCount);
+        using var literal = await administrator.Client.GetAsync("/api/users?search=%25");
+        Assert.Equal(0, (await literal.Content.ReadFromJsonAsync<UserPage>())!.TotalCount);
+        using var invalid = await administrator.Client.GetAsync("/api/users?search=" + new string('a', 255));
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        using var employee = new BrowserSession(_factory);
+        using var login = await employee.LoginAsync(first.Email, password);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        using var forbidden = await employee.Client.GetAsync("/api/users?search=filter-&isActive=true");
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+    }
+
     private async Task<BrowserSession> AdministratorAsync()
     {
         var session = new BrowserSession(_factory);

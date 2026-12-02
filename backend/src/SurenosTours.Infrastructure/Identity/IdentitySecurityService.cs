@@ -106,12 +106,19 @@ internal sealed class IdentitySecurityService(
         return SecurityResult<bool>.Ok(true);
     }
 
-    public async Task<SecurityResult<UserPage>> ListAsync(int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<SecurityResult<UserPage>> ListAsync(int page, int pageSize, CancellationToken cancellationToken, string? search = null, bool? isActive = null)
     {
         if (page < 1 || pageSize is < 1 or > 100 || page > 100000)
             return SecurityResult<UserPage>.Fail(new(SecurityError.Validation, "invalid_pagination", "Paginación no válida."));
-        var total = await database.Users.CountAsync(cancellationToken);
-        var found = await database.Users.AsNoTracking().OrderBy(x => x.Email).ThenBy(x => x.Id)
+        search = search?.Trim();
+        if (search?.Length > 254)
+            return SecurityResult<UserPage>.Fail(new(SecurityError.Validation, "validation_failed", "La búsqueda no puede superar 254 caracteres."));
+        var query = database.Users.AsNoTracking();
+        if (!string.IsNullOrEmpty(search))
+            query = query.Where(x => x.DisplayName.Contains(search) || (x.Email != null && x.Email.Contains(search)));
+        if (isActive.HasValue) query = query.Where(x => x.IsActive == isActive.Value);
+        var total = await query.CountAsync(cancellationToken);
+        var found = await query.OrderBy(x => x.Email).ThenBy(x => x.Id)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
         var ids = found.Select(x => x.Id).ToArray();
         var memberships = await (from membership in database.UserRoles

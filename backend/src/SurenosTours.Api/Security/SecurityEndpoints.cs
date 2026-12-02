@@ -44,8 +44,8 @@ internal static class SecurityEndpoints
             .WithDescription("Requiere contraseña actual, cookie CSRF y X-CSRF-TOKEN; será necesario iniciar sesión nuevamente.");
 
         var users = api.MapGroup("/users").WithTags("User administration").RequireAuthorization(SecurityPolicies.ManageUsers);
-        users.MapGet("/", async (int? page, int? pageSize, IUserAdministration administration, CancellationToken ct) =>
-            ApiResults.From(await administration.ListAsync(page ?? 1, pageSize ?? 20, ct)))
+        users.MapGet("/", async (int? page, int? pageSize, string? search, bool? isActive, IUserAdministration administration, CancellationToken ct) =>
+            ApiResults.From(await administration.ListAsync(page ?? 1, pageSize ?? 20, ct, search, isActive)))
             .Produces<UserPage>().ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).WithSummary("Listar usuarios con paginación.");
         users.MapGet("/{id:guid}", async (Guid id, IUserAdministration administration, CancellationToken ct) =>
             ApiResults.From(await administration.GetAsync(id, ct)))
