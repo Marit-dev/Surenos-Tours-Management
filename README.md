@@ -144,3 +144,7 @@ Acceso, estructura privada, cuenta y gestión de usuarios con búsqueda/estado/p
 ## Fase 04B: catálogos administrativos del backend
 
 Clientes, conductores y vehículos disponibles mediante API autenticada, con búsqueda/estado/paginación en SQL Server y auditoría atómica. No modifica el frontend ni agrega migraciones. Documentación: [clientes](docs/api/customers-contracts.md), [conductores](docs/api/drivers-contracts.md), [vehículos](docs/api/vehicles-contracts.md) e [informe de fase](docs/administration/phase-04b-report.md).
+
+## Fase 04C: interfaces de catálogos administrativos
+
+Listados, búsqueda global, filtros, paginación, registro, ficha, edición y cambio de estado de clientes, conductores y vehículos para Administrator y Administrative. Conserva el diseño aprobado y utiliza la API existente. [Integración y rutas](docs/frontend/catalogs-integration.md), [informe de pruebas y límites](docs/frontend/phase-04c-report.md) y [capturas reales con datos de prueba](docs/evidence/catalogs/README.md).

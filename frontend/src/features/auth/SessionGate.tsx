@@ -28,3 +28,8 @@ export function RequireAdministrator() {
     <p>La gestión de usuarios está reservada al administrador del sistema.</p><Link className="button button-primary" to="/inicio">Volver al panel principal</Link>
   </section>
 }
+
+export function RequireCatalogAccess() {
+  const { user } = useAuth()
+  return user?.roles.some((role) => role === 'Administrator' || role === 'Administrative') ? <Outlet /> : <section className="access-denied card"><Icon name="shield" /><h1>Acceso restringido</h1><p>Tu perfil no tiene permiso para gestionar estos catálogos.</p><Link className="button button-primary" to="/inicio">Volver al panel principal</Link></section>
+}

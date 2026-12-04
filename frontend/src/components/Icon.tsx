@@ -1,4 +1,5 @@
 const paths = {
+  vehicle: 'M3 6h18v12H3ZM6 6V3h12v3M3 11h18M7 14h.01M17 14h.01M6 18v3M18 18v3',
   home: 'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87',
   user: 'M20 21v-2a7 7 0 0 0-14 0v2',

@@ -1,6 +1,10 @@
 import type { Problem } from '../types/security'
 
 const messages: Record<string, string> = {
+  duplicate_license_plate: 'La placa ya está registrada. Utiliza una placa diferente.',
+  catalog_in_use: 'No se puede desactivar el registro porque tiene servicios o trayectos abiertos. Conserva su estado y revisa las operaciones asociadas.',
+  catalog_not_found: 'No se encontró el registro solicitado.',
+  catalog_concurrency_conflict: 'El registro cambió durante la operación. Vuelve a consultar sus datos.',
   invalid_credentials: 'No fue posible iniciar sesión. Revisa tus credenciales o consulta con el administrador.',
   csrf_invalid: 'El formulario perdió su validez. Vuelve a enviarlo para renovar la protección de seguridad.',
   last_administrator: 'Debe permanecer al menos un administrador activo. Esta cuenta no puede perder ese acceso.',
@@ -32,14 +36,16 @@ function errorMessage(status: number, problem: Problem) {
 }
 
 export class ApiError extends Error {
+  readonly fields: string[]
   readonly status: number
   readonly code: string
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, fields: string[] = []) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.fields = fields
   }
 }
 
@@ -96,7 +102,7 @@ export function createApiClient(baseUrl = '/api', fetcher: typeof fetch = global
         invalidateCsrf()
         listeners.forEach((listener) => listener())
       }
-      throw new ApiError(response.status, problem.code ?? 'request_failed', errorMessage(response.status, problem))
+      throw new ApiError(response.status, problem.code ?? 'request_failed', errorMessage(response.status, problem), problem.errors && typeof problem.errors === 'object' ? Object.keys(problem.errors) : [])
     }
     if (response.status === 204) return undefined as T
     try {

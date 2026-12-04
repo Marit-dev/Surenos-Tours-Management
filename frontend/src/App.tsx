@@ -1,6 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './hooks/useAuth'
-import { RequireAdministrator, RequireSession, SessionStatus } from './features/auth/SessionGate'
+import { RequireAdministrator, RequireCatalogAccess, RequireSession, SessionStatus } from './features/auth/SessionGate'
+import CatalogListPage from './features/catalogs/CatalogListPage'
+import CatalogFormPage from './features/catalogs/CatalogFormPage'
+import CatalogDetailPage from './features/catalogs/CatalogDetailPage'
+import { catalogDefinitions } from './features/catalogs/model'
+import type { CatalogKind } from './types/catalogs'
 import AppLayout from './layouts/AppLayout'
 import LoginPage from './pages/LoginPage'
 import HomePage from './pages/HomePage'
@@ -20,6 +25,17 @@ export default function App() {
         <Route index element={<Navigate to="/inicio" replace />} />
         <Route path="/inicio" element={<HomePage />} />
         <Route path="/mi-cuenta" element={<AccountPage />} />
+        <Route element={<RequireCatalogAccess />}>
+          {(Object.keys(catalogDefinitions) as CatalogKind[]).map((kind) => {
+            const base = catalogDefinitions[kind].base
+            return <Route key={kind}>
+              <Route path={base} element={<CatalogListPage key={kind} kind={kind} />} />
+              <Route path={base + '/nuevo'} element={<CatalogFormPage key={kind} kind={kind} />} />
+              <Route path={base + '/:id'} element={<CatalogDetailPage key={kind} kind={kind} />} />
+              <Route path={base + '/:id/editar'} element={<CatalogFormPage key={kind} kind={kind} />} />
+            </Route>
+          })}
+        </Route>
         <Route element={<RequireAdministrator />}>
           <Route path="/usuarios" element={<UsersPage />} />
           <Route path="/usuarios/nuevo" element={<UserFormPage />} />

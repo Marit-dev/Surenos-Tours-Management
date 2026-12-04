@@ -1,6 +1,6 @@
 # Frontend administrativo
 
-React, TypeScript estricto, React Router, Vite y Tailwind CSS 4 mediante su integración oficial. La interfaz utiliza el logotipo original, la paleta corporativa y textos en español. No incluye módulos operativos ni financieros.
+React, TypeScript estricto, React Router, Vite y Tailwind CSS 4 mediante su integración oficial. La interfaz utiliza el logotipo original, la paleta corporativa y textos en español. Incluye usuarios y catálogos administrativos; servicios de transporte y finanzas siguen pendientes.
 
 ## Ejecución local
 
@@ -44,7 +44,7 @@ Contratos: [auth-contracts.md](../docs/api/auth-contracts.md). Evidencias: [docs
 
 ## Organización
 
-`assets`: recursos originales; `components`: controles compartidos; `features`: autenticación y usuarios; `hooks`: sesión y consultas; `layouts`: estructura privada; `pages`: acceso, inicio y cuenta; `services`: cliente HTTP y contratos; `types`: tipos; `utils`: validación y formatos.
+`assets`: recursos originales; `components`: controles compartidos; `features`: autenticación, usuarios y catálogos; `hooks`: sesión y consultas; `layouts`: estructura privada; `pages`: acceso, inicio y cuenta; `services`: cliente HTTP y contratos; `types`: tipos; `utils`: validación y formatos.
 
 ## Comprobaciones
 
@@ -56,3 +56,6 @@ npm run build
 ```
 
 Las pruebas cubren transporte, CSRF, errores, validación y formatos. No usan usuarios reales ni modifican la base de desarrollo. La validación visual requiere además navegador real y autenticación manual; no ejecutar acciones de escritura sobre el administrador existente para probar la interfaz.
+
+
+Catálogos de Fase 04C: [integración, rutas y pruebas](../docs/frontend/catalogs-integration.md), [informe](../docs/frontend/phase-04c-report.md) y [evidencias](../docs/evidence/catalogs/README.md).
