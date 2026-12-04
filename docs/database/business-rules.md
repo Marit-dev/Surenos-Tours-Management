@@ -70,3 +70,32 @@ Una cuenta con movimientos no puede cambiar de moneda sin invalidar su clave alt
 - No se implementan devoluciones automáticas, conciliación bancaria, asientos contables, facturación fiscal, fiscalidad ni gestión especializada de flota.
 - Ningún endpoint CRUD, login ni frontend nuevo forma parte de esta fase.
 - Las pruebas de metadatos EF verifican configuración; las pruebas SqlServerPersistenceTests verifican restricciones ejecutadas en SQL Server real. No se utiliza InMemory.
+
+## Fase 04B — Catálogos implementados (3 de diciembre de 2026)
+
+Las tablas anteriores describen el alcance histórico de Fase 02. Autenticación y usuarios ya están implementados en Fase 03/04A. Esta fase agrega únicamente clientes, conductores y vehículos, con política ManageAdministration para Administrator y Administrative, CSRF en escrituras y auditoría transaccional; no agrega flujos de servicios ni finanzas.
+
+| Regla | Implementación actual |
+| --- | --- |
+| Clientes | CRUD sin eliminación, estado lógico; FirstName/LastName 100, Phone 30, Email opcional 254 con validación. Sin unicidad de contactos |
+| Conductores | CRUD sin eliminación, estado lógico; FirstName/LastName 100, Phone 30, LicenseNumber 50. Sin unicidad de licencia |
+| Vehículos | Placa recortada y en mayúsculas, obligatoria hasta 20 y única por índice existente; Description 200 y Capacity > 0. Conflictos SQL 2601/2627 traducidos a 409 también bajo inserción concurrente |
+| Listados | Búsqueda literal en SQL, estado opcional, paginación acotada y orden determinista; Count tras filtrar |
+| Historial | No se eliminan entidades ni relaciones de servicios/trayectos. Cambios y evento de AuditLog atómicos; actor autenticado y descripción sin datos personales |
+
+### Política provisional de desactivación
+
+Pendiente de validación con el propietario:
+
+- Cliente: bloquear si tiene un TransportService Pending, Confirmed o InProgress. Servicios Completed/Cancelled no bloquean al cliente.
+- Conductor/vehículo: bloquear si aparece en un ServiceLeg Pending, Confirmed o InProgress de un servicio no Cancelled. Trayectos Completed/Cancelled y servicios Cancelled no bloquean. Un servicio Completed que aún contenga un trayecto abierto se trata conservadoramente como inconsistencia y bloquea ese recurso hasta resolverla.
+- La reactivación está permitida. No se libera una asignación ni se modifica un servicio al desactivar un catálogo.
+- Comprobación y cambio se realizan dentro de una transacción Serializable, conservando las FK. Esta protección no equivale a un flujo coordinado de asignación aún inexistente.
+
+### Controles pendientes para Fase 05
+
+Antes de crear o reasignar un servicio/trayecto se deberá consultar de nuevo, dentro de la transacción, el estado activo del cliente y de todos los recursos implicados. Assign del dominio ya rechaza objetos de conductor/vehículo inactivos, pero un objeto previamente cargado puede estar obsoleto: esa comprobación por sí sola no coordina procesos concurrentes. El constructor de TransportService tampoco comprueba el estado del cliente.
+
+Se deberá definir un protocolo común entre asignación, transición operativa y desactivación (bloqueos/versiones, orden de adquisición, aislamiento, manejo de interbloqueos y reintentos) y probar carreras entre ambas operaciones. Ningún futuro escritor deberá validar fuera de la transacción y escribir después basándose en ese resultado. También faltan la máquina de estados, consistencia servicio/trayectos, capacidad, disponibilidad y conflictos de horarios. No están implementados por esta fase y no se promete que Serializable en el catálogo, aisladamente, resuelva todas esas carreras.
+
+No hay rowversion de catálogos ni control optimista general de edición; los datos editables usan última escritura. PUT no sobrescribe IsActive ni metadatos de creación. Los conflictos de placa se resuelven en la base. [Informe](../administration/phase-04b-report.md).

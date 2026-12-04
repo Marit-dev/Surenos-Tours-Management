@@ -140,3 +140,7 @@ Los comandos explícitos `--initialize-security` y `--bootstrap-admin` están do
 ## Fase 04A: frontend administrativo
 
 Acceso, estructura privada, cuenta y gestión de usuarios con búsqueda/estado/paginación en servidor. Se conserva la identidad visual aprobada. [Informe, pruebas y limitaciones](docs/frontend/phase-04a-report.md) y [evidencias sin datos personales](docs/evidence/frontend/README.md).
+
+## Fase 04B: catálogos administrativos del backend
+
+Clientes, conductores y vehículos disponibles mediante API autenticada, con búsqueda/estado/paginación en SQL Server y auditoría atómica. No modifica el frontend ni agrega migraciones. Documentación: [clientes](docs/api/customers-contracts.md), [conductores](docs/api/drivers-contracts.md), [vehículos](docs/api/vehicles-contracts.md) e [informe de fase](docs/administration/phase-04b-report.md).

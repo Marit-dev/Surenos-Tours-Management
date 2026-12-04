@@ -20,6 +20,22 @@ public sealed class Customer : AuditableEntity
         Email = email is null ? null : Guard.Text(email, 254, nameof(email));
     }
 
+    public void Update(string firstName, string lastName, string phone, string? email, Guid? actorId = null)
+    {
+        var first = Guard.Text(firstName, 100, nameof(firstName));
+        var last = Guard.Text(lastName, 100, nameof(lastName));
+        var telephone = Guard.Text(phone, 30, nameof(phone));
+        var address = email is null ? null : Guard.Text(email, 254, nameof(email));
+        MarkUpdated(actorId);
+        FirstName = first; LastName = last; Phone = telephone; Email = address;
+    }
+
+    public void Activate(Guid? actorId = null)
+    {
+        MarkUpdated(actorId);
+        IsActive = true;
+    }
+
     public void Deactivate(Guid? actorId = null)
     {
         MarkUpdated(actorId);

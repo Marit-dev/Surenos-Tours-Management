@@ -2,6 +2,8 @@ using SurenosTours.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using SurenosTours.Api.Security;
 using SurenosTours.Application.Security;
+using SurenosTours.Application.Administration;
+using SurenosTours.Api.Administration;
 
 var initializeRoles = args.Contains("--initialize-security", StringComparer.Ordinal);
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
@@ -14,6 +16,9 @@ builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 builder.Services.AddDataProtection().SetApplicationName("SurenosToursManagement");
 builder.Services.AddApiSecurity(builder.Environment);
+builder.Services.AddScoped<CustomerCatalog>();
+builder.Services.AddScoped<DriverCatalog>();
+builder.Services.AddScoped<VehicleCatalog>();
 
 var app = builder.Build();
 
@@ -71,6 +76,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 app.MapSecurityEndpoints();
+app.MapCatalogEndpoints();
 
 // Liveness only: does not open a database connection.
 app.MapHealthChecks("/health");

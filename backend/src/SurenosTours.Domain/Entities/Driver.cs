@@ -20,6 +20,22 @@ public sealed class Driver : AuditableEntity
         LicenseNumber = Guard.Text(licenseNumber, 50, nameof(licenseNumber));
     }
 
+    public void Update(string firstName, string lastName, string phone, string licenseNumber, Guid? actorId = null)
+    {
+        var first = Guard.Text(firstName, 100, nameof(firstName));
+        var last = Guard.Text(lastName, 100, nameof(lastName));
+        var telephone = Guard.Text(phone, 30, nameof(phone));
+        var license = Guard.Text(licenseNumber, 50, nameof(licenseNumber));
+        MarkUpdated(actorId);
+        FirstName = first; LastName = last; Phone = telephone; LicenseNumber = license;
+    }
+
+    public void Activate(Guid? actorId = null)
+    {
+        MarkUpdated(actorId);
+        IsActive = true;
+    }
+
     public void Deactivate(Guid? actorId = null)
     {
         MarkUpdated(actorId);

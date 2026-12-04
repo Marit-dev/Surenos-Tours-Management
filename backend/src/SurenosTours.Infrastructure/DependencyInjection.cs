@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SurenosTours.Infrastructure.Persistence;
 using SurenosTours.Infrastructure.Identity;
 using SurenosTours.Application.Security;
+using SurenosTours.Application.Administration;
+using SurenosTours.Infrastructure.Administration;
 
 namespace SurenosTours.Infrastructure;
 
@@ -44,6 +46,7 @@ public static class DependencyInjection
             .AddDefaultTokenProviders();
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(15));
         services.AddHttpContextAccessor();
+        services.AddScoped(typeof(ICatalogRepository<>), typeof(CatalogRepository<>));
         services.AddScoped<SecurityTransactions>();
         services.AddSingleton<UnknownPasswordVerifier>();
         services.AddScoped<IdentitySecurityService>();
