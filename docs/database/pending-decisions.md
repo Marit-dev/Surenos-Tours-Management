@@ -1,5 +1,15 @@
 # Decisiones pendientes y decisiones técnicas de la Fase 02
 
+## Actualización vigente — Fase 05A
+
+El contenido de Fase 02 conservado abajo es histórico. Confirmación atómica con cuenta única, máquina de estados, capacidad, disponibilidad, orden de retorno, auditoría y coordinación con catálogos ya están implementados en Fase 05A. La autenticación y roles se implementaron en Fase 03 y las interfaces de usuarios/catálogos en Fase 04. UTC con DateTimeOffset se conserva; la presentación se fija en America/Santo_Domingo y no en la zona del servidor.
+
+Decisiones técnicas actuales: código provisional SRV- más 26 hex de Guid, protegido por UNIQUE; bloqueo SQL transaccional común conservador y Serializable; rowVersion obligatorio; no reintentos automáticos de escrituras; edición completa y asignación solo Pending; historial de Return retirado sin eliminación física; cuenta automática no equivale a ingreso. No hay migración nueva. Detalles en [concurrencia](../transport/availability-and-concurrency.md).
+
+Pendiente de validar con el propietario: cancelación Confirmed solo Administrator sin actividad financiera vigente; bloqueo de cancelación InProgress/Completed; edición/reasignación tras confirmar; consecutivos sin margen; cómputo de pasajeros/capacidad sin equipaje o acompañantes adicionales; código comercial definitivo. Estas políticas están implementadas como provisionales y no se atribuyen a una decisión empresarial confirmada.
+
+Siguen pendientes los módulos de movimientos, anticipos/abonos, prevención de sobrepagos, devoluciones, reclasificaciones, estados financieros, reportes, mínimos privilegios SQL y reglas de preparación/traslado/mantenimiento/licencias. Los futuros escritores financieros deberán usar el protocolo de concurrencia o uno compatible. No se implementan en Fase 05A. [Ciclo de vida](../transport/service-lifecycle.md).
+
 ## Decisiones técnicas adoptadas
 
 | Decisión implementada | Justificación y consecuencia |

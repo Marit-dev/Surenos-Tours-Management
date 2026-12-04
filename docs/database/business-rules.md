@@ -2,6 +2,24 @@
 
 Estado de la Fase 02. Fuente: entidades de Domain, configuraciones de Infrastructure y migración InitialDomainModel. **Definir una columna, enumeración o token no equivale a implementar un proceso transaccional.**
 
+## Estado vigente de Fase 05A
+
+Las tablas y pendientes de Fase 02/04B conservados más abajo son históricos. Fase 03/04A implementó autenticación y usuarios; Fase 04B/04C agregó catálogos; Fase 05A implementa ahora los procesos operativos siguientes sin cambiar el esquema:
+
+| Regla implementada | Protección actual |
+| --- | --- |
+| Itinerario completo de ida o ida/vuelta | Application y Domain validan cantidad/tipos, lugares, horarios y orden del regreso; UTC explícito |
+| Cliente/recursos activos y capacidad | Relectura y validación dentro del bloqueo común; reducción incompatible de capacidad rechazada en catálogos |
+| Disponibilidad | Reservas Pending/Confirmed/InProgress de servicio no Cancelled; intervalos semiabiertos, consecutivos admitidos |
+| Cambios concurrentes | Serializable + applock SurenosTours.Operations en todas las mutaciones operativas y de catálogos; rowversion del agregado para ediciones/transiciones |
+| Código único | SRV- + 26 dígitos hexadecimales aleatorios; índice UNIQUE, sin COUNT/MAX + 1 |
+| Confirmación | Servicio/trayectos Confirmed, cuenta única con importe/moneda copiados y auditoría en una transacción; ningún ingreso automático |
+| Estados operativos | Start/Complete explícitos; retorno tras ida completada; servicio sigue InProgress entre trayectos y termina al completar todos |
+| Cancelación conservadora | Motivo y auditoría; sin cobros, ingresos, gastos u obligaciones vigentes; Confirmed solo Administrator; anulación de cuenta atómica, sin devoluciones |
+| Historial | Sin DELETE; Return retirado de un borrador OneWay queda Cancelled en historicalLegs; relaciones financieras conservadas |
+
+La coordinación de asignación/desactivación pendiente en Fase 04B queda implementada para escritores de esta API. No protege SQL externo que ignore el protocolo. Siguen pendientes sobrepagos, cobros/pagos, reembolsos, estados financieros y reportes. Edición/reasignación posterior a confirmar bloqueada provisionalmente. [Ciclo de vida](../transport/service-lifecycle.md), [concurrencia](../transport/availability-and-concurrency.md) y [contratos](../api/services-contracts.md) son las referencias vigentes de esta fase. Las políticas provisionales requieren validación con el propietario.
+
 ## Actualización del esquema en Fase 03
 
 La migración independiente 20261202120416_UniqueUserEmail convierte EmailIndex de AspNetUsers.NormalizedEmail en un índice UNIQUE filtrado por IS NOT NULL. Identity normaliza el correo y la API exige correo válido y único. La restricción SQL protege también ante inserciones concurrentes o escrituras que omitan la validación de Identity; permite varios NULL heredados del esquema original, sin permitir login sin correo.

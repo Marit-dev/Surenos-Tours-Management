@@ -41,4 +41,27 @@ public sealed class ServiceLeg : AuditableEntity
         DriverId = driver.Id;
         VehicleId = vehicle.Id;
     }
+
+    public void SetPendingAssignment(Driver? driver, Vehicle? vehicle, Guid? actorId = null)
+    {
+        if (Status != ServiceLegStatus.Pending) throw new InvalidOperationException("Only pending legs can be assigned.");
+        if (driver is { IsActive: false } || vehicle is { IsActive: false }) throw new InvalidOperationException("Inactive resource.");
+        DriverId = driver?.Id; VehicleId = vehicle?.Id; MarkUpdated(actorId);
+    }
+
+    internal void Revise(LegSchedule schedule, Guid? actorId)
+    {
+        if (Status is not (ServiceLegStatus.Pending or ServiceLegStatus.Cancelled)) throw new InvalidOperationException("Only draft legs can change.");
+        Origin = Guard.Text(schedule.Origin, 200, nameof(schedule.Origin));
+        Destination = Guard.Text(schedule.Destination, 200, nameof(schedule.Destination));
+        if (schedule.ArrivalAt <= schedule.DepartureAt) throw new ArgumentException("Invalid interval.");
+        DepartureAt = schedule.DepartureAt.ToUniversalTime(); ArrivalAt = schedule.ArrivalAt.ToUniversalTime(); Status = ServiceLegStatus.Pending; MarkUpdated(actorId);
+    }
+
+    internal void Confirm(Guid? actor) { if (Status != ServiceLegStatus.Pending || DriverId is null || VehicleId is null) throw new InvalidOperationException("Incomplete assignment."); Status = ServiceLegStatus.Confirmed; MarkUpdated(actor); }
+    internal void Start(Guid? actor) { if (Status != ServiceLegStatus.Confirmed) throw new InvalidOperationException("Leg must be confirmed."); Status = ServiceLegStatus.InProgress; MarkUpdated(actor); }
+    internal void Complete(Guid? actor) { if (Status != ServiceLegStatus.InProgress) throw new InvalidOperationException("Leg must be in progress."); Status = ServiceLegStatus.Completed; MarkUpdated(actor); }
+    internal void Cancel(Guid? actor) { if (Status is not (ServiceLegStatus.Pending or ServiceLegStatus.Confirmed)) throw new InvalidOperationException("Leg cannot be cancelled."); Status = ServiceLegStatus.Cancelled; MarkUpdated(actor); }
 }
+
+public sealed record LegSchedule(LegType LegType, string Origin, string Destination, DateTimeOffset DepartureAt, DateTimeOffset ArrivalAt);

@@ -1,6 +1,6 @@
 # LOS SUREÑOS TOURS — sistema de gestión
 
-Aplicación web privada e independiente de la web pública. Incluye el modelo de dominio/persistencia de la Fase 02 y la autenticación, autorización y gestión de usuarios del backend de la Fase 03. Sin módulos de negocio ni pantallas funcionales.
+Aplicación web privada e independiente de la web pública. Incluye dominio/persistencia, autenticación, autorización, usuarios y catálogos administrativos. La Fase 05A añade el backend de servicios de transporte; su interfaz React se incorporará en Fase 05B.
 
 ## Requisitos y versiones
 
@@ -148,3 +148,7 @@ Clientes, conductores y vehículos disponibles mediante API autenticada, con bú
 ## Fase 04C: interfaces de catálogos administrativos
 
 Listados, búsqueda global, filtros, paginación, registro, ficha, edición y cambio de estado de clientes, conductores y vehículos para Administrator y Administrative. Conserva el diseño aprobado y utiliza la API existente. [Integración y rutas](docs/frontend/catalogs-integration.md), [informe de pruebas y límites](docs/frontend/phase-04c-report.md) y [capturas reales con datos de prueba](docs/evidence/catalogs/README.md).
+
+## Fase 05A: backend de servicios de transporte
+
+Servicios e itinerarios completos, reservas y disponibilidad, edición/asignación pendiente, confirmación con cuenta por cobrar única, inicio/finalización de trayectos y cancelación conservadora. Mutaciones coordinadas con catálogos mediante bloqueo SQL común y rowversion del servicio. Sin frontend nuevo, cambios de esquema ni migraciones. [Contratos](docs/api/services-contracts.md), [ciclo de vida](docs/transport/service-lifecycle.md), [disponibilidad/concurrencia](docs/transport/availability-and-concurrency.md) e [informe de fase](docs/transport/phase-05a-report.md).

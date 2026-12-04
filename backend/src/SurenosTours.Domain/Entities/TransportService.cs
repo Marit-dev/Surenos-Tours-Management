@@ -47,4 +47,68 @@ public sealed class TransportService : AuditableEntity
         _legs.Add(leg);
         return leg;
     }
+
+    public static void ValidateItinerary(TripType type, IReadOnlyCollection<LegSchedule> legs)
+    {
+        Guard.Defined(type);
+        if (legs.Count != (type == TripType.OneWay ? 1 : 2) || legs.Count(x => x.LegType == LegType.Outbound) != 1 ||
+            (type == TripType.RoundTrip && legs.Count(x => x.LegType == LegType.Return) != 1)) throw new ArgumentException("Incomplete itinerary.");
+        foreach (var leg in legs)
+        {
+            Guard.Defined(leg.LegType); Guard.Text(leg.Origin, 200, nameof(leg.Origin)); Guard.Text(leg.Destination, 200, nameof(leg.Destination));
+            if (leg.ArrivalAt <= leg.DepartureAt) throw new ArgumentException("Invalid interval.");
+        }
+        if (type == TripType.RoundTrip && legs.Single(x => x.LegType == LegType.Return).DepartureAt < legs.Single(x => x.LegType == LegType.Outbound).ArrivalAt)
+            throw new ArgumentException("Return precedes outbound arrival.");
+    }
+
+    public void Revise(Guid customerId, TripType type, int passengers, decimal amount, Currency currency, IReadOnlyCollection<LegSchedule> itinerary, Guid? actor = null)
+    {
+        if (Status != ServiceStatus.Pending) throw new InvalidOperationException("Only pending services can change.");
+        ValidateItinerary(type, itinerary); Guard.Id(customerId, nameof(customerId)); Guard.Positive(passengers, nameof(passengers)); Guard.Money(amount); Guard.Defined(currency);
+        CustomerId = customerId; TripType = type; PassengerCount = passengers; AgreedAmount = amount; Currency = currency;
+        foreach (var retired in _legs.Where(x => !itinerary.Any(y => y.LegType == x.LegType) && x.Status != ServiceLegStatus.Cancelled)) retired.Cancel(actor);
+        foreach (var schedule in itinerary)
+        {
+            var leg = _legs.SingleOrDefault(x => x.LegType == schedule.LegType);
+            if (leg is null) _legs.Add(new ServiceLeg(Id, schedule.LegType, schedule.Origin, schedule.Destination, schedule.DepartureAt, schedule.ArrivalAt, actor));
+            else leg.Revise(schedule, actor);
+        }
+        MarkUpdated(actor);
+    }
+
+    public void Confirm(Guid? actor = null)
+    {
+        if (Status != ServiceStatus.Pending) throw new InvalidOperationException("Service must be pending.");
+        ValidateItinerary(TripType, Itinerary().Select(x => new LegSchedule(x.LegType, x.Origin, x.Destination, x.DepartureAt, x.ArrivalAt)).ToArray());
+        if (Itinerary().Any(x => x.Status != ServiceLegStatus.Pending || x.DriverId is null || x.VehicleId is null)) throw new InvalidOperationException("Incomplete assignment.");
+        foreach (var leg in Itinerary()) leg.Confirm(actor);
+        Status = ServiceStatus.Confirmed; MarkUpdated(actor);
+    }
+
+    public void StartLeg(Guid id, Guid? actor = null)
+    {
+        if (Status is not (ServiceStatus.Confirmed or ServiceStatus.InProgress)) throw new InvalidOperationException("Service cannot start.");
+        var leg = Itinerary().Single(x => x.Id == id);
+        if (leg.LegType == LegType.Return && _legs.Single(x => x.LegType == LegType.Outbound).Status != ServiceLegStatus.Completed) throw new InvalidOperationException("Outbound must be completed first.");
+        leg.Start(actor); Status = ServiceStatus.InProgress; MarkUpdated(actor);
+    }
+
+    public void CompleteLeg(Guid id, Guid? actor = null)
+    {
+        if (Status != ServiceStatus.InProgress) throw new InvalidOperationException("Service must be in progress.");
+        Itinerary().Single(x => x.Id == id).Complete(actor);
+        if (Itinerary().All(x => x.Status == ServiceLegStatus.Completed)) Status = ServiceStatus.Completed;
+        MarkUpdated(actor);
+    }
+
+    public void Cancel(Guid? actor = null)
+    {
+        if (Status is not (ServiceStatus.Pending or ServiceStatus.Confirmed) || Itinerary().Any(x => x.Status is not (ServiceLegStatus.Pending or ServiceLegStatus.Confirmed))) throw new InvalidOperationException("Service cannot be cancelled.");
+        foreach (var leg in Itinerary()) leg.Cancel(actor);
+        Status = ServiceStatus.Cancelled; MarkUpdated(actor);
+    }
+
+    // Retired Return drafts are retained as Cancelled history when changing to OneWay.
+    public IReadOnlyCollection<ServiceLeg> Itinerary() => _legs.Where(x => TripType == TripType.RoundTrip || x.LegType == LegType.Outbound).ToArray();
 }

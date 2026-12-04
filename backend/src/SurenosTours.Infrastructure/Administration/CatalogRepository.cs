@@ -1,4 +1,3 @@
-using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SurenosTours.Application.Administration;
@@ -46,11 +45,16 @@ internal sealed class CatalogRepository<T>(ApplicationDbContext database) : ICat
 
     public async Task<SecurityFailure?> SaveAsync(T entity, bool creating, string action, Guid actorId, CancellationToken ct)
     {
-        await using var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        await using var transaction = await OperationalTransactions.BeginAsync(database, ct);
         // The session middleware may have tracked Identity data; catalog DTOs never bind to those entities.
         database.ChangeTracker.Clear();
         if (action == "Deactivated" && await HasOpenOperationsAsync(entity.Id, ct))
             return new(SecurityError.Conflict, "catalog_in_use", "El registro tiene operaciones abiertas y no puede desactivarse.");
+        if (entity is Vehicle vehicle && action == "Updated" && await
+            (from leg in database.ServiceLegs join service in database.TransportServices on leg.TransportServiceId equals service.Id
+             where leg.VehicleId == vehicle.Id && (leg.Status == ServiceLegStatus.Pending || leg.Status == ServiceLegStatus.Confirmed || leg.Status == ServiceLegStatus.InProgress)
+                && service.Status != ServiceStatus.Cancelled && service.PassengerCount > vehicle.Capacity select leg.Id).AnyAsync(ct))
+            return new(SecurityError.Conflict, "vehicle_capacity_in_use", "La capacidad no puede ser menor a los pasajeros de asignaciones abiertas.");
         if (creating) database.Add(entity);
         else
         {

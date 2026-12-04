@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromMinutes(15));
         services.AddHttpContextAccessor();
         services.AddScoped(typeof(ICatalogRepository<>), typeof(CatalogRepository<>));
+        services.AddScoped<SurenosTours.Application.Transport.IServiceRepository, SurenosTours.Infrastructure.Transport.ServiceRepository>();
         services.AddScoped<SecurityTransactions>();
         services.AddSingleton<UnknownPasswordVerifier>();
         services.AddScoped<IdentitySecurityService>();
