@@ -19,6 +19,15 @@ public abstract class FinancialRecord : AuditableEntity
         Currency = Guard.Defined(currency);
     }
 
+    // Account ledger writes touch existing audit metadata so SQL rowversion changes too.
+    public void RecordLedgerChange(Guid actorId)
+    {
+        if (this is not (SurenosTours.Domain.Entities.AccountReceivable or SurenosTours.Domain.Entities.AccountPayable))
+            throw new InvalidOperationException("Only accounts own a ledger.");
+        if (IsVoided) throw new InvalidOperationException("A voided account cannot change its ledger.");
+        MarkUpdated(Guard.Id(actorId, nameof(actorId)));
+    }
+
     public void Void(string reason, Guid? actorId = null)
     {
         if (IsVoided) throw new InvalidOperationException("The record is already voided.");

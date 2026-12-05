@@ -1,5 +1,7 @@
 # Disponibilidad y concurrencia — Fase 05A
 
+Actualización Fase 06A: categorías y todas las escrituras financieras implementadas adquieren este mismo bloqueo antes de validar servicios, cuentas, saldos y referencias. Se mantiene el orden Serializable → SurenosTours.Operations → recarga → validación → movimiento/versión/auditoría → commit. El requisito financiero descrito históricamente más abajo queda satisfecho por los escritores de esta API; no se extiende a SQL externo. [Reglas financieras](../finance/business-rules.md).
+
 ## Reservas
 
 Los ServiceLeg Pending, Confirmed e InProgress con DriverId/VehicleId asignado reservan esos recursos si el servicio no está Cancelled. Completed/Cancelled no reservan, aunque se mantiene el historial. Un servicio Completed con trayecto indebidamente abierto sigue tratándose conservadoramente como reserva, igual que en Fase 04B.

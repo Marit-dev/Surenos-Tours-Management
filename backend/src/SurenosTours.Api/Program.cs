@@ -6,6 +6,8 @@ using SurenosTours.Application.Administration;
 using SurenosTours.Api.Administration;
 using SurenosTours.Api.Transport;
 using SurenosTours.Application.Transport;
+using SurenosTours.Application.Finance;
+using SurenosTours.Api.Finance;
 
 var initializeRoles = args.Contains("--initialize-security", StringComparer.Ordinal);
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
@@ -22,6 +24,7 @@ builder.Services.AddScoped<CustomerCatalog>();
 builder.Services.AddScoped<DriverCatalog>();
 builder.Services.AddScoped<VehicleCatalog>();
 builder.Services.AddScoped<TransportServices>();
+builder.Services.AddScoped<FinancialManagement>();
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new ExplicitOffsetConverter()));
 
 var app = builder.Build();
@@ -82,6 +85,7 @@ app.UseRateLimiter();
 app.MapSecurityEndpoints();
 app.MapCatalogEndpoints();
 app.MapServiceEndpoints();
+app.MapFinancialEndpoints();
 
 // Liveness only: does not open a database connection.
 app.MapHealthChecks("/health");

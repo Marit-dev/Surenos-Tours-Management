@@ -1,6 +1,12 @@
 # Decisiones pendientes y decisiones técnicas de la Fase 02
 
-## Actualización vigente — Fase 05A
+## Actualización vigente — Fase 06A
+
+Cobros/pagos, prevención de sobrepagos concurrentes, estados/saldos derivados, categorías e ingresos/gastos y anulaciones auditadas quedan implementados sin cambio de esquema. Comparten Serializable/applock SurenosTours.Operations con transporte. Correcciones: anular y registrar nuevo; no editar movimientos ni eliminar. La cuenta por cobrar conserva su ciclo de vida coordinado con el servicio. Categorías conservan nombre no único y acreedor textual sin catálogo adicional.
+
+Pendiente empresarial: anticipos antes de confirmar e ingresos adicionales directos que no sean el precio acordado; ajustes de cuentas por cobrar de servicios completados; referencias bancarias únicas, reembolsos y políticas fiscales. No se habilitan ingresos directos de servicios sin una distinción inequívoca. Persisten mínimos privilegios SQL, reportes avanzados y las políticas operativas provisionales. Las secciones históricas siguientes deben interpretarse con esta actualización y las [reglas vigentes](../finance/business-rules.md).
+
+## Evolución operativa — Fase 05A
 
 El contenido de Fase 02 conservado abajo es histórico. Confirmación atómica con cuenta única, máquina de estados, capacidad, disponibilidad, orden de retorno, auditoría y coordinación con catálogos ya están implementados en Fase 05A. La autenticación y roles se implementaron en Fase 03 y las interfaces de usuarios/catálogos en Fase 04. UTC con DateTimeOffset se conserva; la presentación se fija en America/Santo_Domingo y no en la zona del servidor.
 

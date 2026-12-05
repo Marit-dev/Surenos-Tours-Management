@@ -2,7 +2,13 @@
 
 Estado de la Fase 02. Fuente: entidades de Domain, configuraciones de Infrastructure y migración InitialDomainModel. **Definir una columna, enumeración o token no equivale a implementar un proceso transaccional.**
 
-## Estado vigente de Fase 05A
+## Estado vigente de Fase 06A
+
+La Fase 06A implementa categorías de gastos, movimientos de ingresos/gastos, obligaciones por pagar, consultas de cuentas por cobrar, cobros/pagos parciales y totales, estados/saldos derivados y anulaciones controladas. No cambia el esquema. Todos los escritores financieros usan el bloqueo compartido SurenosTours.Operations antes de leer saldo, categoría y servicio. Se rechazan sobrepagos, moneda incompatible y registros vinculados a servicios cancelados; auditoría, movimiento y versión de cuenta se confirman juntos.
+
+Los cobros del precio van exclusivamente por la cuenta generada al confirmar; no hay ingresos automáticos. Anticipos antes de confirmar e ingresos adicionales directos quedan pendientes de validación para evitar asociaciones ambiguas. Las reglas históricas conservadas abajo ya no describen carencias implementadas en esta fase. Referencias vigentes: [reglas financieras](../finance/business-rules.md), [contratos](../api/financial-contracts.md) e [informe](../finance/phase-06a-report.md).
+
+## Evolución operativa de Fase 05A
 
 Las tablas y pendientes de Fase 02/04B conservados más abajo son históricos. Fase 03/04A implementó autenticación y usuarios; Fase 04B/04C agregó catálogos; Fase 05A implementa ahora los procesos operativos siguientes sin cambiar el esquema:
 

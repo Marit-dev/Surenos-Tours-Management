@@ -6,7 +6,7 @@ namespace SurenosTours.Infrastructure.Persistence;
 
 internal static class OperationalTransactions
 {
-    // One database-scoped transaction-owned lock, shared by ALL operational/catalog mutations.
+    // One database-scoped transaction-owned lock, shared by ALL operational/catalog/financial mutations.
     public static async Task<IDbContextTransaction> BeginAsync(ApplicationDbContext database, CancellationToken ct)
     {
         var transaction = await database.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
