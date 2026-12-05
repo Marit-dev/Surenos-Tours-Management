@@ -28,7 +28,7 @@ export default function LoginPage() {
   useEffect(() => { document.title = 'Iniciar sesión · Los Sureños Tours' }, [])
 
   const from: unknown = (location.state as { from?: unknown } | null)?.from
-  const destination = typeof from === 'string' && /^\/(inicio|mi-cuenta|(?:usuarios|clientes|conductores|vehiculos)(?:\/[a-zA-Z0-9-]+(?:\/editar)?)?)$/.test(from) ? from : '/inicio'
+  const destination = typeof from === 'string' && /^\/(inicio|mi-cuenta|(?:usuarios|clientes|conductores|vehiculos|servicios)(?:\/[a-zA-Z0-9-]+(?:\/editar)?)?)$/.test(from) ? from : '/inicio'
   if (auth.user) return <Navigate to={destination} replace />
 
   async function submit(event: FormEvent) {

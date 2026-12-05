@@ -59,3 +59,5 @@ Las pruebas cubren transporte, CSRF, errores, validación y formatos. No usan us
 
 
 Catálogos de Fase 04C: [integración, rutas y pruebas](../docs/frontend/catalogs-integration.md), [informe](../docs/frontend/phase-04c-report.md) y [evidencias](../docs/evidence/catalogs/README.md).
+
+Servicios de Fase 05B: `/servicios`, `/servicios/nuevo`, `/servicios/:id` y `/servicios/:id/editar` para Administrator y Administrative. [Contratos, componentes y reglas de integración](../docs/frontend/transport-integration.md), [informe de pruebas y límites](../docs/frontend/phase-05b-report.md) y [capturas](../docs/evidence/transport/README.md).

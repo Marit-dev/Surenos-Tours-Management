@@ -28,6 +28,6 @@ export default function HomePage() {
         <Link className="quick-link card" to="/mi-cuenta"><div className="quick-link-icon muted"><Icon name="lock" /></div><div><h3>Mi cuenta y seguridad</h3><p>Revisa tu perfil y actualiza tu contraseña cuando lo necesites.</p><span className="quick-link-action">Consultar mi cuenta</span></div></Link>
       </div>
     </section>
-    <div className="scope-note"><Icon name="settings" /><p>En esta etapa están disponibles el acceso, los usuarios y los catálogos administrativos. Las herramientas de servicios y finanzas se incorporarán en próximas fases.</p></div>
+    <div className="scope-note"><Icon name="settings" /><p>Están disponibles el acceso, los usuarios, los catálogos administrativos y los servicios de transporte. Las herramientas financieras se incorporarán en próximas fases.</p></div>
   </>
 }

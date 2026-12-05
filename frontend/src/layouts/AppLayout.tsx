@@ -21,7 +21,7 @@ export default function AppLayout() {
   const user = auth.user!
   const administrator = user.roles.includes('Administrator')
   const catalog = Object.values(catalogDefinitions).find((item) => location.pathname === item.base || location.pathname.startsWith(item.base + '/'))
-  const section = catalog ? catalog.title + (location.pathname.endsWith('/nuevo') ? ' / ' + catalog.create : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== catalog.base ? ' / Ficha' : '') : location.pathname.startsWith('/usuarios') ? 'Usuarios' : location.pathname === '/mi-cuenta' ? 'Mi cuenta' : 'Panel principal'
+  const section = location.pathname === '/servicios' || location.pathname.startsWith('/servicios/') ? 'Servicios' + (location.pathname.endsWith('/nuevo') ? ' / Nuevo servicio' : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== '/servicios' ? ' / Ficha' : '') : catalog ? catalog.title + (location.pathname.endsWith('/nuevo') ? ' / ' + catalog.create : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== catalog.base ? ' / Ficha' : '') : location.pathname.startsWith('/usuarios') ? 'Usuarios' : location.pathname === '/mi-cuenta' ? 'Mi cuenta' : 'Panel principal'
   useEffect(() => {
     document.title = section + ' · Los Sureños Tours'
     document.getElementById('main-content')?.focus({ preventScroll: true })
@@ -40,6 +40,7 @@ export default function AppLayout() {
       {user.roles.some((role) => role === 'Administrator' || role === 'Administrative') && <>
         <p className="nav-label nav-label-secondary">Operaciones</p>
         {Object.values(catalogDefinitions).map((item) => <NavLink key={item.base} to={item.base} onClick={done} className={({ isActive }) => 'nav-item ' + (isActive ? 'is-active' : '')}><Icon name={item.icon} />{item.title}</NavLink>)}
+        <NavLink to="/servicios" onClick={done} className={({ isActive }) => 'nav-item ' + (isActive ? 'is-active' : '')}><Icon name="calendar" />Servicios</NavLink>
       </>}
       <p className="nav-label nav-label-secondary">Personal</p>
       <NavLink to="/mi-cuenta" onClick={done} className={({ isActive }) => 'nav-item ' + (isActive ? 'is-active' : '')}><Icon name="user" />Mi cuenta</NavLink>

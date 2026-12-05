@@ -14,6 +14,9 @@ import NotFoundPage from './pages/NotFoundPage'
 import UsersPage from './features/users/UsersPage'
 import UserFormPage from './features/users/UserFormPage'
 import UserDetailPage from './features/users/UserDetailPage'
+import ServicesPage from './features/transport/ServicesPage'
+import ServiceFormPage from './features/transport/ServiceFormPage'
+import ServiceDetailPage from './features/transport/ServiceDetailPage'
 
 export default function App() {
   const auth = useAuth()
@@ -26,6 +29,10 @@ export default function App() {
         <Route path="/inicio" element={<HomePage />} />
         <Route path="/mi-cuenta" element={<AccountPage />} />
         <Route element={<RequireCatalogAccess />}>
+          <Route path="/servicios" element={<ServicesPage />} />
+          <Route path="/servicios/nuevo" element={<ServiceFormPage />} />
+          <Route path="/servicios/:id" element={<ServiceDetailPage />} />
+          <Route path="/servicios/:id/editar" element={<ServiceFormPage />} />
           {(Object.keys(catalogDefinitions) as CatalogKind[]).map((kind) => {
             const base = catalogDefinitions[kind].base
             return <Route key={kind}>

@@ -1,6 +1,22 @@
 import type { Problem } from '../types/security'
 
 const messages: Record<string, string> = {
+  invalid_itinerary: 'Revisa los trayectos, lugares y el orden de los horarios de ida y regreso.',
+  invalid_version: 'No se dispone de una versión válida del servicio. Consulta su ficha de nuevo.',
+  service_not_found: 'No se encontró el servicio solicitado.',
+  leg_not_found: 'El trayecto no pertenece al itinerario actual del servicio.',
+  inactive_customer: 'El cliente no existe o dejó de estar activo. Selecciona un cliente activo.',
+  inactive_driver: 'El conductor no existe o dejó de estar activo. Consulta la disponibilidad y revisa la asignación.',
+  inactive_vehicle: 'El vehículo no existe o dejó de estar activo. Consulta la disponibilidad y revisa la asignación.',
+  insufficient_capacity: 'El vehículo no tiene capacidad suficiente para los pasajeros del servicio.',
+  incomplete_assignment: 'Asigna conductor y vehículo a todos los trayectos antes de confirmar.',
+  resource_unavailable: 'Otro servicio reservó el conductor o vehículo para ese horario. Consulta la disponibilidad y revisa la asignación.',
+  service_concurrency_conflict: 'Otro usuario modificó este servicio. Consulta la versión actual antes de continuar; tus cambios no se enviarán automáticamente.',
+  invalid_service_state: 'La operación no está permitida en el estado actual. Consulta de nuevo la ficha del servicio.',
+  financial_activity: 'Existen movimientos u obligaciones financieras vigentes que impiden cancelar este servicio. Deben revisarse antes de continuar.',
+  financial_integrity: 'La cuenta por cobrar no es consistente con el servicio. Solicita una revisión antes de cancelar.',
+  service_uniqueness_conflict: 'El registro entra en conflicto con otro servicio o cuenta. Consulta el listado antes de volver a enviar.',
+  vehicle_capacity_in_use: 'No se puede reducir la capacidad por debajo de los pasajeros de sus asignaciones abiertas.',
   duplicate_license_plate: 'La placa ya está registrada. Utiliza una placa diferente.',
   catalog_in_use: 'No se puede desactivar el registro porque tiene servicios o trayectos abiertos. Conserva su estado y revisa las operaciones asociadas.',
   catalog_not_found: 'No se encontró el registro solicitado.',

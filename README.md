@@ -152,3 +152,7 @@ Listados, búsqueda global, filtros, paginación, registro, ficha, edición y ca
 ## Fase 05A: backend de servicios de transporte
 
 Servicios e itinerarios completos, reservas y disponibilidad, edición/asignación pendiente, confirmación con cuenta por cobrar única, inicio/finalización de trayectos y cancelación conservadora. Mutaciones coordinadas con catálogos mediante bloqueo SQL común y rowversion del servicio. Sin frontend nuevo, cambios de esquema ni migraciones. [Contratos](docs/api/services-contracts.md), [ciclo de vida](docs/transport/service-lifecycle.md), [disponibilidad/concurrencia](docs/transport/availability-and-concurrency.md) e [informe de fase](docs/transport/phase-05a-report.md).
+
+## Fase 05B: interfaces de servicios de transporte
+
+Listado, registro, edición pendiente, disponibilidad por trayecto, confirmación, cancelación y seguimiento de ida/regreso con los contratos existentes. Mantiene la identidad visual aprobada, sin funciones financieras ni cambios de backend/esquema. [Integración](docs/frontend/transport-integration.md), [pruebas y limitaciones](docs/frontend/phase-05b-report.md) y [evidencias](docs/evidence/transport/README.md).
