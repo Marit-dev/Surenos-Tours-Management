@@ -34,3 +34,10 @@ No se agregan CQRS, MediatR, repositorios genéricos, contabilidad avanzada ni i
 - [Informe de Fase 03](authentication/phase-03-report.md).
 
 Los informes anteriores conservan el estado histórico de sus respectivas fases. El diccionario y el diagrama reflejan el modelo actual, incluido el índice único de correo de la migración nueva UniqueUserEmail.
+
+## Fase 07 — dashboard y reportes
+
+- [Contratos del dashboard](api/dashboard-contracts.md).
+- [Contratos de reportes](api/reports-contracts.md).
+- [Informe de Fase 07](reporting/phase-07-report.md).
+- [Evidencias](evidence/dashboard-reports/README.md).

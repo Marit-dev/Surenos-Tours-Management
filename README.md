@@ -160,3 +160,7 @@ Listado, registro, edición pendiente, disponibilidad por trayecto, confirmació
 ## Fase 06B: interfaces financieras
 
 Ingresos, gastos, cuentas por cobrar y pagar, abonos, anulaciones autorizadas y categorías con los 22 endpoints existentes. Mantiene monedas separadas y saldos oficiales del servidor, sin nuevos paquetes ni cambios de backend. [Integración](docs/frontend/finance-integration.md), [pruebas y limitaciones](docs/frontend/phase-06b-report.md) y [evidencias sintéticas](docs/evidence/finance/README.md).
+
+## Fase 07: dashboard y reportes
+
+El panel principal es ahora un dashboard ejecutivo con indicadores operativos, finanzas separadas en DOP y USD, gráficos y actividad reciente. La sección Reportes reúne servicios, flujo de efectivo, cuentas por cobrar y cuentas por pagar, con filtros, paginación y totales que calcula el servidor. Todo es de solo lectura, con la política `ReadReports`, y no modifica el esquema ni los módulos financieros. Documentación: [dashboard](docs/api/dashboard-contracts.md), [reportes](docs/api/reports-contracts.md), [informe de fase](docs/reporting/phase-07-report.md) y [evidencias](docs/evidence/dashboard-reports/README.md).
