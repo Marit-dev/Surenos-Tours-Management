@@ -186,3 +186,9 @@ Se mantienen las limitaciones de CSV y selector específico de cliente. El desfa
 ### Integración autorizada
 
 La entrega validada se publica mediante `feature/phase-07-validation`, conservando los commits originales de Claude. La integración en dev requiere volver a comprobar origin/dev y usar avance rápido, detenerse ante divergencias y repetir compilación, pruebas SQL y controles frontend sobre dev antes de publicarla. El resultado final y el hash se comunican tras verificar las referencias remotas y el árbol limpio. No se modifica main ni la rama original de Claude, no hay force push ni eliminación de ramas y no comienza Fase 08A.
+
+### Acta de verificaciones finales sobre dev
+
+La integración por avance rápido incorporó los tres commits originales y `a22efddbf161cdff20cd33d7eb4af61c8710dde1` (`fix: validate dashboard and reports integration`). Sobre dev se repitieron satisfactoriamente compilación Release (cero advertencias/errores), **82 unitarias y 105 de integración con SQL Server real**, cero omitidas/fallidas, **153 pruebas frontend**, TypeScript, lint y build de producción. Los TRX finales tienen prefijo `phase07-dev-final`. Se mantiene la aserción de ausencia de cambios pendientes del modelo EF y el diff de entidades, persistencia, migraciones y dependencias permanece vacío.
+
+Esta acta posterior cambia únicamente documentación, sin modificar el código verificado. El cierre publica dev y feature/phase-07-validation con seguimiento a origin, en el mismo commit que contiene esta acta; dev queda activa y el árbol de trabajo limpio. El hash exacto se comunica en el resumen final para evitar una referencia circular dentro del propio commit. La referencia original de Claude permanece en `937d4c8743b847d82629c0d86dd6762d905cbe69` y main en `7d9b81d66f3bce7a0d41db59635b11e18ce2a24e`.
