@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddScoped(typeof(ICatalogRepository<>), typeof(CatalogRepository<>));
         services.AddScoped<SurenosTours.Application.Transport.IServiceRepository, SurenosTours.Infrastructure.Transport.ServiceRepository>();
         services.AddScoped<SurenosTours.Application.Finance.IFinancialRepository, SurenosTours.Infrastructure.Finance.FinancialRepository>();
+        services.AddScoped<SurenosTours.Application.Reporting.IReportingRepository, SurenosTours.Infrastructure.Reporting.ReportingRepository>();
         services.AddScoped<SecurityTransactions>();
         services.AddSingleton<UnknownPasswordVerifier>();
         services.AddScoped<IdentitySecurityService>();
