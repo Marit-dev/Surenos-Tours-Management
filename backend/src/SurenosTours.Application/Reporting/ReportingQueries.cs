@@ -30,6 +30,8 @@ public sealed class ReportingQueries(IReportingRepository repository)
     // Missing bounds default to the current calendar month of República Dominicana.
     public static ReportPeriod? Period(DateOnly? from, DateOnly? to, DateOnly today)
     {
+        // Validate supplied dates before AddMonths/AddDays, which can overflow near DateOnly.MaxValue.
+        if (from is { Year: < 2000 or > 9998 } || to is { Year: < 2000 or > 9998 }) return null;
         var start = from ?? (to is { } end ? new DateOnly(end.Year, end.Month, 1) : new DateOnly(today.Year, today.Month, 1));
         var finish = to ?? (from is null ? new DateOnly(today.Year, today.Month, 1).AddMonths(1).AddDays(-1) : start.AddMonths(1).AddDays(-1));
         if (start.Year < 2000 || finish.Year > 9998 || start > finish || finish.DayNumber - start.DayNumber + 1 > MaxPeriodDays) return null;

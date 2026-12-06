@@ -30,8 +30,16 @@ public sealed class ReportingTests
     [InlineData("2031-03-31", "2031-03-01")]
     [InlineData("1999-12-31", "2000-01-31")]
     [InlineData("2028-01-01", "2031-01-02")]
+    [InlineData("9999-12-31", "9999-12-31")]
     public void Period_rejects_reversed_out_of_range_or_too_long_intervals(string from, string to) =>
         Assert.Null(ReportingQueries.Period(DateOnly.Parse(from), DateOnly.Parse(to), new DateOnly(2031, 1, 1)));
+
+    [Fact]
+    public void Period_rejects_extreme_single_bounds_without_overflow()
+    {
+        Assert.Null(ReportingQueries.Period(DateOnly.MaxValue, null, new DateOnly(2031, 1, 1)));
+        Assert.Null(ReportingQueries.Period(null, DateOnly.MaxValue, new DateOnly(2031, 1, 1)));
+    }
 
     [Theory]
     [InlineData("2031-03-01", "2031-03-01", ReportGranularity.Day)]

@@ -55,8 +55,8 @@ function Operations({ data }: { data: Dashboard }) {
       <Metric icon="shield" label="Completados" value={number(count(o.periodByStatus, 4))} note="Itinerario finalizado" tone="is-positive" />
     </div>
     <dl className="snapshot-strip" aria-label="Situación actual">
-      <div><dt>Pendientes hoy</dt><dd>{number(count(o.currentByStatus, 1))}</dd></div>
-      <div><dt>En proceso hoy</dt><dd>{number(count(o.currentByStatus, 3))}</dd></div>
+      <div><dt>Pendientes actuales</dt><dd>{number(count(o.currentByStatus, 1))}</dd></div>
+      <div><dt>En proceso actuales</dt><dd>{number(count(o.currentByStatus, 3))}</dd></div>
       <div><dt>Próximos trayectos</dt><dd>{number(o.upcomingLegs)}</dd></div>
       <div><dt>Clientes activos</dt><dd>{number(o.activeCustomers)}</dd></div>
       <div><dt>Conductores activos</dt><dd>{number(o.activeDrivers)}</dd></div>

@@ -6,11 +6,11 @@ Endpoint de solo lectura bajo `/api`, con JSON camelCase y enumeraciones numéri
 
 | Parámetro | Tipo | Regla |
 | --- | --- | --- |
-| `from` | `AAAA-MM-DD` | Día de calendario de República Dominicana, inclusive. Si falta, se usa el primer día del mes actual. |
-| `to` | `AAAA-MM-DD` | Inclusive. Si falta, se usa el último día del mes de `from` o del mes actual. |
+| `from` | `AAAA-MM-DD` | Día de calendario dominicano, inclusive. Si falta y existe `to`, se usa el primer día de ese mes; sin ambos límites, el mes actual. |
+| `to` | `AAAA-MM-DD` | Inclusive. Sin ambos límites, último día del mes actual. Si solo existe `from`, un mes desde ese día menos un día (por ejemplo, 15 de enero a 14 de febrero). |
 | `currency` | `1` DOP, `2` USD | Opcional. Restringe los bloques financieros a una moneda. Sin él se devuelven ambas, siempre separadas. |
 
-El período se convierte en el intervalo semiabierto `[from 00:00, to+1 00:00)` de America/Santo_Domingo, expresado en UTC. Se rechaza con 400 (`validation_failed`) un período invertido, uno anterior al año 2000 o uno de más de 1096 días.
+El período se convierte en el intervalo semiabierto `[from 00:00, to+1 00:00)` de America/Santo_Domingo, expresado en UTC. Se rechaza con 400 (`validation_failed`) un período invertido, fechas fuera de 2000–9998 o uno de más de 1096 días. Los límites se validan antes de sumar meses/días para evitar desbordamientos con fechas extremas.
 
 ### Respuesta `DashboardResponse`
 
@@ -41,3 +41,7 @@ El período se convierte en el intervalo semiabierto `[from 00:00, to+1 00:00)` 
 - **Series.** SQL agrupa por día dominicano (`OccurredAt` desplazado por el desfase de America/Santo_Domingo, que no aplica horario de verano). El resumen mensual se arma a partir de esas sumas diarias.
 
 Un error de validación devuelve 400 con `code`. Sin sesión, 401. Si la base no responde, 503 (`database_unavailable`).
+
+## Validación real en Windows
+
+Compilado y ejecutado contra SQL Server real. Verificados base vacía, ambos roles, 401 sin sesión, 403 sin rol autorizado, separación de monedas, exclusión de anulados, ida y vuelta contada una vez y regresos históricos excluidos. El ingreso de las 23:30 del 31 de marzo pertenece al día dominicano del 31, aunque en UTC sea abril. Centavos y agregaciones SQL contrastados con el reporte y las fichas financieras. Las consultas diarias, el LEFT JOIN de pagos agrupados y los totales de servicios fueron traducidos y ejecutados sin trasladar agregaciones completas a memoria. [Informe y resultados](../reporting/phase-07-report.md).

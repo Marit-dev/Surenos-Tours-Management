@@ -4,10 +4,22 @@
 Solo usa la API pública del sistema (con sesión y CSRF), así que respeta todas las reglas de negocio.
 Ejecutar únicamente contra una API conectada a una base temporal de evidencias, nunca a la permanente.
 """
-import getpass, http.cookiejar, json, sys, urllib.error, urllib.request
+import argparse, getpass, http.cookiejar, json, re, sys, urllib.error, urllib.parse, urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-API = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:5080/api"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("api", help="URL de una API loopback exclusiva de evidencias")
+parser.add_argument("--database", required=True, help="Nombre único de la base temporal previamente verificada en la API")
+args = parser.parse_args()
+target = urllib.parse.urlsplit(args.api)
+if (target.scheme != "http" or target.hostname not in ("localhost", "127.0.0.1")
+        or target.port in (None, 5080, 5173) or target.path.rstrip("/") != "/api"
+        or target.username or target.password or target.query or target.fragment
+        or not re.fullmatch(r"SurenosTours_Phase07Evidence_[0-9a-f]{32}", args.database)):
+    parser.error("Usa una API local exclusiva (puerto distinto de desarrollo) y una base nueva SurenosTours_Phase07Evidence_<GUID de 32 caracteres>.")
+# This acknowledgement is a guard, not database discovery. The operator must verify the API's
+# effective connection before starting it; no connection details are exposed through reporting.
+API = args.api.rstrip("/")
 DR = timezone(timedelta(hours=-4))
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -23,7 +35,7 @@ def call(method, path, body=None):
             raw = r.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
-        sys.exit(f"{method} {path} -> {e.code}: {e.read().decode()[:400]}")
+        sys.exit(f"{method} {path} -> HTTP {e.code}. Carga detenida; revisar la API sin registrar credenciales.")
 
 def csrf():
     global token
@@ -35,6 +47,7 @@ def at(day, hour, minute=0):
 email = input("Correo del administrador de evidencias: ").strip()
 password = getpass.getpass("Contraseña: ")
 csrf(); call("POST", "/auth/login", {"email": email, "password": password}); csrf()
+del password
 if call("GET", "/services?page=1&pageSize=1")["totalCount"]:
     sys.exit("La base ya tiene servicios. Usa una base temporal vacía para las evidencias.")
 

@@ -26,3 +26,11 @@ Respuesta `AccountReport`: `items[]` con `id`, `counterparty`, `concept`, `servi
 - Orden: vigentes primero, luego vencimiento ascendente (las cuentas sin vencimiento al final) y fecha de creación.
 
 La clasificación de estados reutiliza `FinancialManagement.Status` de la Fase 06A, de modo que el reporte y las pantallas financieras coinciden.
+
+## Validación y límites
+
+Los cinco endpoints de Reporting se ejecutaron contra SQL Server real, incluidos los cuatro reportes. Se comprobaron respuestas HTTP JSON reales, propiedades camelCase, enums numéricos, fechas, valores null, totales invariantes entre páginas y correspondencia de cada cuenta con su ficha financiera. Los agregados conservan `decimal` en SQL; la prueba de centavos confirma ingresos 10.30, gastos 0.10 y flujo 10.20, también al consultar otra página. Los 400 por filtros y fechas extremas, 401 anónimo y 403 sin roles autorizados están cubiertos por pruebas HTTP.
+
+Los saldos de estos reportes son actuales y no dependen de un período de movimientos. En una cuenta anulada el reporte devuelve saldo exigible cero; la ficha financiera conserva su neto nominal histórico como no exigible. Esta diferencia es intencional y ambos excluyen la cuenta de saldos pendientes vigentes.
+
+Las series diarias usan UTC−04:00 sobre instantes almacenados en UTC, coherente con la presentación actual en Santo Domingo. Sin exportación CSV ni selector específico de cliente; la búsqueda de servicios por nombre funciona y la API conserva `customerId`. El flujo limita `page × pageSize` a 10000. Las lecturas compuestas no prometen un snapshot atómico frente a escrituras concurrentes, igual que las consultas financieras existentes. No se modifican transacciones de escritura ni políticas financieras. [Informe de validación](../reporting/phase-07-report.md).

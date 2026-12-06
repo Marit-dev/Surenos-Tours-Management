@@ -1,11 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using SurenosTours.Application.Finance;
 using SurenosTours.Application.Reporting;
 using SurenosTours.Application.Security;
 using SurenosTours.Domain.Entities;
 using SurenosTours.Domain.Enums;
+using SurenosTours.Infrastructure.Identity;
 using Xunit;
 
 namespace SurenosTours.IntegrationTests;
@@ -163,7 +165,7 @@ public sealed class ReportingTests : IAsyncLifetime
         Assert.Equal(ReportGranularity.Month, year.Granularity);
         Assert.Equal(12, year.CashFlow[0].Points.Count);
         Assert.Equal(450m, year.CashFlow.Single(x => x.Currency == Currency.DOP).Points.Single(x => x.Start == new DateOnly(2031, 3, 1)).Income);
-        foreach (var bad in new[] { "from=2031-03-31&to=2031-03-01", "from=2020-01-01&to=2031-01-01", "from=invalid", "currency=9" })
+        foreach (var bad in new[] { "from=2031-03-31&to=2031-03-01", "from=2020-01-01&to=2031-01-01", "from=invalid", "currency=9", "from=9999-12-31", "to=9999-12-31" })
         { using var r = await s.Client.GetAsync("/api/dashboard/summary?" + bad); Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode); }
     }
 
@@ -227,6 +229,48 @@ public sealed class ReportingTests : IAsyncLifetime
         Assert.Equal("Obligación vencida prueba", Assert.Single(overdue.Items).Concept);
         using var bad = await s.Client.GetAsync("/api/reports/accounts-payable?dueFrom=2031-02-01&dueTo=2031-01-01");
         Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+    }
+
+    [SqlServerFact]
+    public async Task Reports_keep_decimal_cents_in_sql_aggregates()
+    {
+        await using (var db = database.CreateContext())
+        {
+            var category = new ExpenseCategory("Centavos de prueba");
+            db.AddRange(category,
+                IncomeTransaction.Standalone(10.10m, Currency.DOP, PaymentMethod.Cash, At("2031-03-31T23:30:00"), "Centavos A"),
+                IncomeTransaction.Standalone(0.20m, Currency.DOP, PaymentMethod.Cash, At("2031-03-31T23:45:00"), "Centavos B"),
+                ExpenseTransaction.Standalone(0.10m, Currency.DOP, category.Id, PaymentMethod.Cash, At("2031-03-31T23:50:00"), "Centavos gasto"));
+            await db.SaveChangesAsync();
+        }
+        using var s = await Login();
+        var dashboard = await Get<DashboardResponse>(s, "/api/dashboard/summary?" + March);
+        var summary = dashboard.Finance.Single(x => x.Currency == Currency.DOP);
+        Assert.Equal((10.30m, 0.10m, 10.20m), (summary.Income, summary.Expense, summary.NetCashFlow));
+        var point = dashboard.CashFlow.Single(x => x.Currency == Currency.DOP).Points.Single(x => x.Start == new DateOnly(2031, 3, 31));
+        Assert.Equal((10.30m, 0.10m), (point.Income, point.Expense));
+        var report = await Get<CashFlowReport>(s, "/api/reports/cash-flow?currency=1&pageSize=1&page=2&" + March);
+        Assert.Equal((10.30m, 0.10m, 10.20m, 3), (report.Income, report.Expense, report.NetCashFlow, report.TotalCount));
+    }
+
+    [SqlServerFact]
+    public async Task All_reporting_endpoints_allow_staff_and_reject_a_session_without_reporting_roles()
+    {
+        var paths = new[] { "/api/dashboard/summary", "/api/reports/services", "/api/reports/cash-flow?currency=1", "/api/reports/accounts-receivable", "/api/reports/accounts-payable" };
+        using var staff = await Login(true);
+        foreach (var path in paths) { using var response = await staff.Client.GetAsync(path); Assert.Equal(HttpStatusCode.OK, response.StatusCode); }
+        var email = Guid.NewGuid().ToString("N") + "@example.test";
+        var password = Guid.NewGuid().ToString("N") + "!aA9";
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = new ApplicationUser { Id = Guid.NewGuid(), Email = email, UserName = email, DisplayName = "Sin permisos de prueba", IsActive = true };
+            Assert.True((await users.CreateAsync(user, password)).Succeeded);
+        }
+        using var noRole = new BrowserSession(factory);
+        using var login = await noRole.LoginAsync(email, password);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        foreach (var path in paths) { using var response = await noRole.Client.GetAsync(path); Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode); }
     }
 
     [SqlServerFact]
