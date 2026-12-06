@@ -156,3 +156,7 @@ Servicios e itinerarios completos, reservas y disponibilidad, edición/asignaci�
 ## Fase 05B: interfaces de servicios de transporte
 
 Listado, registro, edición pendiente, disponibilidad por trayecto, confirmación, cancelación y seguimiento de ida/regreso con los contratos existentes. Mantiene la identidad visual aprobada, sin funciones financieras ni cambios de backend/esquema. [Integración](docs/frontend/transport-integration.md), [pruebas y limitaciones](docs/frontend/phase-05b-report.md) y [evidencias](docs/evidence/transport/README.md).
+
+## Fase 06B: interfaces financieras
+
+Ingresos, gastos, cuentas por cobrar y pagar, abonos, anulaciones autorizadas y categorías con los 22 endpoints existentes. Mantiene monedas separadas y saldos oficiales del servidor, sin nuevos paquetes ni cambios de backend. [Integración](docs/frontend/finance-integration.md), [pruebas y limitaciones](docs/frontend/phase-06b-report.md) y [evidencias sintéticas](docs/evidence/finance/README.md).

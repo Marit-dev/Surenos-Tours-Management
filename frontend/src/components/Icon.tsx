@@ -1,4 +1,8 @@
 const paths = {
+  wallet: 'M3 6h17v15H3ZM3 6V3h14v3M15 11h7v6h-7ZM18 14h.01',
+  folder: 'M3 6V3h7l3 3h8v15H3Z',
+  moneyIn: 'M19 5 5 19M5 9v10h10M3 3h5M21 21h-5',
+  moneyOut: 'M5 19 19 5M9 5h10v10M3 3h5M21 21h-5',
   vehicle: 'M3 6h18v12H3ZM6 6V3h12v3M3 11h18M7 14h.01M17 14h.01M6 18v3M18 18v3',
   home: 'M3 10 12 3l9 7M5 9v12h5v-7h4v7h5V9',
   users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87',

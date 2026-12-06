@@ -9,6 +9,7 @@ import { messageOf } from '../services/api'
 import { userRoleLabel } from '../types/security'
 import { formatDate, initials } from '../utils/format'
 import { catalogDefinitions } from '../features/catalogs/model'
+import { financeDefinitions } from '../features/finance/model'
 
 export default function AppLayout() {
   const auth = useAuth()
@@ -21,7 +22,8 @@ export default function AppLayout() {
   const user = auth.user!
   const administrator = user.roles.includes('Administrator')
   const catalog = Object.values(catalogDefinitions).find((item) => location.pathname === item.base || location.pathname.startsWith(item.base + '/'))
-  const section = location.pathname === '/servicios' || location.pathname.startsWith('/servicios/') ? 'Servicios' + (location.pathname.endsWith('/nuevo') ? ' / Nuevo servicio' : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== '/servicios' ? ' / Ficha' : '') : catalog ? catalog.title + (location.pathname.endsWith('/nuevo') ? ' / ' + catalog.create : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== catalog.base ? ' / Ficha' : '') : location.pathname.startsWith('/usuarios') ? 'Usuarios' : location.pathname === '/mi-cuenta' ? 'Mi cuenta' : 'Panel principal'
+  const financial = Object.values(financeDefinitions).find((item) => location.pathname === item.base || location.pathname.startsWith(item.base + '/'))
+  const section = financial ? 'Finanzas / ' + financial.title + (location.pathname.endsWith('/nuevo') ? ' / Registro' : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== financial.base ? ' / Ficha' : '') : location.pathname === '/servicios' || location.pathname.startsWith('/servicios/') ? 'Servicios' + (location.pathname.endsWith('/nuevo') ? ' / Nuevo servicio' : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== '/servicios' ? ' / Ficha' : '') : catalog ? catalog.title + (location.pathname.endsWith('/nuevo') ? ' / ' + catalog.create : location.pathname.endsWith('/editar') ? ' / Editar' : location.pathname !== catalog.base ? ' / Ficha' : '') : location.pathname.startsWith('/usuarios') ? 'Usuarios' : location.pathname === '/mi-cuenta' ? 'Mi cuenta' : 'Panel principal'
   useEffect(() => {
     document.title = section + ' · Los Sureños Tours'
     document.getElementById('main-content')?.focus({ preventScroll: true })
@@ -41,6 +43,8 @@ export default function AppLayout() {
         <p className="nav-label nav-label-secondary">Operaciones</p>
         {Object.values(catalogDefinitions).map((item) => <NavLink key={item.base} to={item.base} onClick={done} className={({ isActive }) => 'nav-item ' + (isActive ? 'is-active' : '')}><Icon name={item.icon} />{item.title}</NavLink>)}
         <NavLink to="/servicios" onClick={done} className={({ isActive }) => 'nav-item ' + (isActive ? 'is-active' : '')}><Icon name="calendar" />Servicios</NavLink>
+        <p className="nav-label nav-label-secondary">Finanzas</p>
+        {Object.values(financeDefinitions).map((item) => <NavLink key={item.base} to={item.base} onClick={done} className={({ isActive }) => 'nav-item ' + (isActive ? 'is-active' : '')}><Icon name={item.icon} />{item.title}</NavLink>)}
       </>}
       <p className="nav-label nav-label-secondary">Personal</p>
       <NavLink to="/mi-cuenta" onClick={done} className={({ isActive }) => 'nav-item ' + (isActive ? 'is-active' : '')}><Icon name="user" />Mi cuenta</NavLink>

@@ -1,6 +1,21 @@
 import type { Problem } from '../types/security'
 
 const messages: Record<string, string> = {
+  category_not_found: 'No se encontró la categoría solicitada.',
+  movement_not_found: 'No se encontró el movimiento solicitado.',
+  account_not_found: 'No se encontró la cuenta solicitada.',
+  financial_not_found: 'No se encontró el registro financiero solicitado.',
+  inactive_category: 'La categoría dejó de estar activa o no existe. Selecciona una categoría activa.',
+  cancelled_service: 'El servicio está cancelado. No se pueden registrar operaciones financieras nuevas.',
+  use_receivable: 'Registra los cobros del servicio desde su cuenta por cobrar.',
+  advance_requires_confirmation: 'Confirma el servicio antes de registrar un anticipo desde su cuenta por cobrar.',
+  currency_mismatch: 'El movimiento debe conservar la moneda de la cuenta.',
+  overpayment: 'El importe supera el saldo actual. Consulta la cuenta antes de registrar otro abono.',
+  voided_account: 'La cuenta está anulada y no admite nuevos abonos.',
+  active_movements: 'La cuenta tiene movimientos vigentes y no puede anularse.',
+  receivable_lifecycle: 'La cuenta por cobrar se anula coordinadamente con la cancelación del servicio.',
+  financial_concurrency_conflict: 'La información financiera cambió. Consulta el saldo y la versión actuales antes de continuar.',
+  financial_uniqueness_conflict: 'Existe un conflicto con otro registro financiero. Comprueba el historial antes de volver a registrar.',
   invalid_itinerary: 'Revisa los trayectos, lugares y el orden de los horarios de ida y regreso.',
   invalid_version: 'No se dispone de una versión válida del servicio. Consulta su ficha de nuevo.',
   service_not_found: 'No se encontró el servicio solicitado.',
