@@ -8,7 +8,8 @@ import { catalogDefinitions } from './features/catalogs/model'
 import type { CatalogKind } from './types/catalogs'
 import AppLayout from './layouts/AppLayout'
 import LoginPage from './pages/LoginPage'
-import HomePage from './pages/HomePage'
+import DashboardPage from './features/dashboard/DashboardPage'
+import { AccountsReportPage, CashFlowReportPage, ServicesReportPage } from './features/reports/ReportsPages'
 import AccountPage from './pages/AccountPage'
 import NotFoundPage from './pages/NotFoundPage'
 import UsersPage from './features/users/UsersPage'
@@ -30,7 +31,7 @@ export default function App() {
     <Route element={<RequireSession />}>
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to="/inicio" replace />} />
-        <Route path="/inicio" element={<HomePage />} />
+        <Route path="/inicio" element={<DashboardPage />} />
         <Route path="/mi-cuenta" element={<AccountPage />} />
         <Route element={<RequireCatalogAccess />}>
           <Route path="/ingresos" element={<MovementList key="incomes" kind="incomes" />} />
@@ -48,6 +49,11 @@ export default function App() {
           <Route path="/categorias-gastos/nuevo" element={<CategoryFormPage />} />
           <Route path="/categorias-gastos/:id" element={<CategoryDetailPage />} />
           <Route path="/categorias-gastos/:id/editar" element={<CategoryFormPage />} />
+          <Route path="/reportes" element={<Navigate to="/reportes/servicios" replace />} />
+          <Route path="/reportes/servicios" element={<ServicesReportPage />} />
+          <Route path="/reportes/flujo-de-efectivo" element={<CashFlowReportPage />} />
+          <Route path="/reportes/cuentas-por-cobrar" element={<AccountsReportPage key="receivables" kind="receivables" />} />
+          <Route path="/reportes/cuentas-por-pagar" element={<AccountsReportPage key="payables" kind="payables" />} />
           <Route path="/servicios" element={<ServicesPage />} />
           <Route path="/servicios/nuevo" element={<ServiceFormPage />} />
           <Route path="/servicios/:id" element={<ServiceDetailPage />} />
