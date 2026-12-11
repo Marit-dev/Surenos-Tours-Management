@@ -10,6 +10,8 @@ using SurenosTours.Application.Finance;
 using SurenosTours.Api.Finance;
 using SurenosTours.Application.Reporting;
 using SurenosTours.Api.Reporting;
+using SurenosTours.Api.Hosting;
+using SurenosTours.Infrastructure.Persistence;
 
 var initializeRoles = args.Contains("--initialize-security", StringComparer.Ordinal);
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
@@ -22,6 +24,8 @@ builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 builder.Services.AddDataProtection().SetApplicationName("SurenosToursManagement");
 builder.Services.AddApiSecurity(builder.Environment);
+builder.AddProductionHosting();
+if (builder.Configuration.GetValue<bool>("Demo:Enabled")) builder.Services.AddScoped<DemoPreparation>();
 builder.Services.AddScoped<CustomerCatalog>();
 builder.Services.AddScoped<DriverCatalog>();
 builder.Services.AddScoped<VehicleCatalog>();
@@ -61,6 +65,7 @@ if (initializeRoles || bootstrapAdmin)
 
 app.UseExceptionHandler();
 app.UseStatusCodePages(ApiSecurityConfiguration.WriteStatusProblemAsync);
+app.UseTrustedForwarding();
 
 if (app.Environment.IsDevelopment())
 {
@@ -72,6 +77,7 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseProductionHosting();
 app.UseRouting();
 app.Use(async (context, next) =>
 {
@@ -92,7 +98,9 @@ app.MapFinancialEndpoints();
 app.MapReportingEndpoints();
 
 // Liveness only: does not open a database connection.
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
+app.MapProductionHosting();
+app.MapDemoPreparation();
 
 app.Run();
 

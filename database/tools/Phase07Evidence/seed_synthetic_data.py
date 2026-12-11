@@ -4,25 +4,39 @@
 Solo usa la API pública del sistema (con sesión y CSRF), así que respeta todas las reglas de negocio.
 Ejecutar únicamente contra una API conectada a una base temporal de evidencias, nunca a la permanente.
 """
-import argparse, getpass, http.cookiejar, json, re, sys, urllib.error, urllib.parse, urllib.request
+import argparse, getpass, http.cookiejar, json, re, ssl, sys, urllib.error, urllib.parse, urllib.request, uuid
+from decimal import Decimal
 from datetime import date, datetime, timedelta, timezone
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("api", help="URL de una API loopback exclusiva de evidencias")
 parser.add_argument("--database", required=True, help="Nombre único de la base temporal previamente verificada en la API")
+parser.add_argument("--profile", choices=("evidence", "presentation"), default="evidence")
+parser.add_argument("--authorize-demo", action="store_true", help="Autorizar explícitamente la carga sintética")
+parser.add_argument("--instance", help="GUID de instancia configurado por el procedimiento de preparación")
+parser.add_argument("--ca-file", help="CA/certificado PEM local de confianza; nunca desactiva TLS")
+parser.add_argument("--verify-only", action="store_true", help="Verificar la demostración existente sin crear ni modificar registros")
 args = parser.parse_args()
 target = urllib.parse.urlsplit(args.api)
-if (target.scheme != "http" or target.hostname not in ("localhost", "127.0.0.1")
+presentation = args.profile == "presentation"
+prefix = "SurenosTours_Demo_" if presentation else "SurenosTours_Phase07Evidence_"
+if (target.scheme not in ("http", "https") or target.hostname not in ("localhost", "127.0.0.1")
         or target.port in (None, 5080, 5173) or target.path.rstrip("/") != "/api"
         or target.username or target.password or target.query or target.fragment
-        or not re.fullmatch(r"SurenosTours_Phase07Evidence_[0-9a-f]{32}", args.database)):
+        or not re.fullmatch(prefix + r"[0-9a-f]{32}", args.database)):
     parser.error("Usa una API local exclusiva (puerto distinto de desarrollo) y una base nueva SurenosTours_Phase07Evidence_<GUID de 32 caracteres>.")
+if presentation and (not args.authorize_demo or target.scheme != "https" or not args.instance):
+    parser.error("La presentación exige HTTPS, --authorize-demo y --instance; nunca usar una base empresarial.")
+if presentation:
+    try: uuid.UUID(args.instance)
+    except ValueError: parser.error("El identificador de instancia no es válido.")
 # This acknowledgement is a guard, not database discovery. The operator must verify the API's
 # effective connection before starting it; no connection details are exposed through reporting.
 API = args.api.rstrip("/")
 DR = timezone(timedelta(hours=-4))
 jar = http.cookiejar.CookieJar()
-opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar),
+    urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=args.ca_file)))
 token = None
 
 def call(method, path, body=None):
@@ -31,11 +45,13 @@ def call(method, path, body=None):
     if body is not None: req.add_header("Content-Type", "application/json")
     if token and method != "GET": req.add_header("X-CSRF-TOKEN", token)
     try:
-        with opener.open(req) as r:
+        with opener.open(req, timeout=30) as r:
             raw = r.read()
             return json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
         sys.exit(f"{method} {path} -> HTTP {e.code}. Carga detenida; revisar la API sin registrar credenciales.")
+    except urllib.error.URLError:
+        sys.exit(f"{method} {path}: conexión/TLS no confirmados. No se reintenta una escritura; comprobar el estado antes de continuar.")
 
 def csrf():
     global token
@@ -44,10 +60,153 @@ def csrf():
 def at(day, hour, minute=0):
     return datetime.combine(day, datetime.min.time()).replace(hour=hour, minute=minute, tzinfo=DR).isoformat()
 
+def presentation_data():
+    identity = call("GET", "/demo/identity")
+    if (identity.get("databaseName") != args.database or identity.get("instanceId") != str(uuid.UUID(args.instance))
+            or identity.get("syntheticOnly") is not True):
+        sys.exit("La identidad efectiva de la API no coincide con la instancia y base de demostración autorizadas.")
+    if args.verify_only:
+        verify_presentation()
+        return
+    # Atomic, durable claim under the shared Operations lock; a partial run cannot be replayed.
+    call("POST", "/demo/seed-claim", {})
+    staff_password = getpass.getpass("Contraseña del usuario Administrative de demostración: ")
+    call("POST", "/users", {"displayName":"Personal de demostración", "email":"personal.demo@example.test", "password":staff_password, "role":"Administrative"})
+    del staff_password
+    anchor = date(2026, 12, 11)
+    names = ["Clara", "Mateo", "Lucía", "Diego", "Valeria", "Tomás", "Elena", "Andrés", "Nora", "Bruno"]
+    customers = [call("POST", "/customers", {"firstName": names[i % 10], "lastName": f"Demostración {i+1:02}",
+        "phone": "000-000-0000", "email": f"cliente{i+1:02}@example.test"})["id"] for i in range(30)]
+    drivers = [call("POST", "/drivers", {"firstName": names[i], "lastName": f"Conductor Demo {i+1:02}",
+        "phone": "000-000-0000", "licenseNumber": f"DEMO-LIC-{i+1:03}"})["id"] for i in range(8)]
+    vehicles = [call("POST", "/vehicles", {"licensePlate": f"DMO-{i+1:03}", "description": f"Vehículo de demostración {i+1:02}",
+        "capacity": cap})["id"] for i, cap in enumerate([4, 6, 10, 12, 15, 18, 24, 30, 40, 50])]
+    cats = [call("POST", "/expense-categories", {"name": name})["id"] for name in
+        ["Combustible", "Mantenimiento", "Peajes", "Alimentación", "Limpieza de vehículos", "Seguros", "Servicios administrativos", "Otros gastos"]]
+    routes = [("Aeropuerto de Punta Cana", "Bávaro"), ("Cap Cana", "Bayahíbe"), ("La Romana", "Santo Domingo"),
+        ("Bávaro", "Miches"), ("Santo Domingo", "Aeropuerto de Punta Cana"), ("Bayahíbe", "Cap Cana")]
+    services, account_rows, ledger = [], [], []
+    period_services = 0
+    for i in range(90):
+        completed, confirmed, pending, moving = i < 50, 50 <= i < 65, 65 <= i < 75, 75 <= i < 80
+        day = (date(2026, 9, 1) + timedelta(days=i*98//50)) if completed else (anchor + timedelta(days=i-49)) if confirmed else (anchor + timedelta(days=i-45)) if pending else anchor if moving else date(2026, 9, 15) + timedelta(days=(i-80)*7)
+        period_services += date(2026,9,1) <= day <= date(2026,12,31)
+        hour = 8 if not moving else max(0, datetime.now(DR).hour - 2)
+        origin, destination = routes[i % len(routes)]
+        assigned = completed or confirmed or moving
+        leg = {"legType": 1, "origin": origin, "destination": destination, "departureAt": at(day,hour), "arrivalAt": at(day,hour+1)}
+        if assigned: leg.update(driverId=drivers[i%8], vehicleId=vehicles[i%10])
+        round_trip = i % 3 == 0 and not moving
+        legs = [leg]
+        if round_trip: legs.append({**leg, "legType": 2, "origin": destination, "destination": origin,
+            "departureAt": at(day,hour+3), "arrivalAt": at(day,hour+4)})
+        currency = 2 if i % 4 == 0 else 1
+        cents = (8000 + i*713) if currency == 2 else (250000 + (i*31750)%1600000)
+        service = call("POST", "/services", {"customerId": customers[i%30], "tripType": 2 if round_trip else 1,
+            "passengerCount": 1+i%4, "agreedAmount": cents/100, "currency": currency, "legs": legs})
+        if assigned:
+            service = call("POST", f"/services/{service['id']}/confirm", {"rowVersion": service['rowVersion'], "dueDate": (day+timedelta(days=5)).isoformat()})
+            if completed or moving:
+                for leg_item in service['legs']:
+                    service = call("POST", f"/services/{service['id']}/legs/{leg_item['id']}/start", {"rowVersion": service['rowVersion']})
+                    if moving: break
+                    service = call("POST", f"/services/{service['id']}/legs/{leg_item['id']}/complete", {"rowVersion": service['rowVersion']})
+            account = call("GET", f"/accounts-receivable/{service['accountReceivableId']}")
+            paid_cents = 0 if i%3 == 0 else cents*4//10 if i%3 == 1 else cents
+            if paid_cents:
+                response = call("POST", f"/accounts-receivable/{account['id']}/collections", {"amount": paid_cents/100,
+                    "currency": currency, "paymentMethod": 1+i%4, "occurredAt": at(min(day,anchor-timedelta(days=1)),16),
+                    "description": f"Cobro de demostración {i+1:03}", "rowVersion": account['rowVersion']})
+                ledger.append(("income", response['movement']))
+            account_rows.append(("receivables", account['id']))
+        elif not pending:
+            service = call("POST", f"/services/{service['id']}/cancel", {"rowVersion":service['rowVersion'], "reason":"Cancelación sintética de demostración"})
+        services.append(service)
+    for i in range(15):
+        movement = call("POST", "/incomes", {"amount": 25+i*3.25 if i%4==0 else 1200+i*42.5, "currency":2 if i%4==0 else 1,
+            "paymentMethod":1+i%4, "occurredAt":at(date(2026,9,2)+timedelta(days=i*7),12), "description":f"Ingreso independiente de demostración {i+1:02}"})['movement']
+        if i==13: movement=call("POST",f"/incomes/{movement['id']}/void",{"rowVersion":movement['rowVersion'],"reason":"Corrección sintética de demostración"})['movement']
+        ledger.append(("income",movement))
+    for i in range(60):
+        related = services[i%50] if i%2==0 else None
+        currency = related['currency'] if related else 2 if i%5==0 else 1
+        movement=call("POST","/expenses",{"amount":12+i*1.25 if currency==2 else 300+i*137.25,"currency":currency,
+            "expenseCategoryId":cats[i%8],"paymentMethod":1+i%4,"occurredAt":at(date(2026,9,1)+timedelta(days=i*100//60),11),
+            "description":f"Gasto operativo de demostración {i+1:02}","transportServiceId":related['id'] if related else None})['movement']
+        if i in (7,29,53): movement=call("POST",f"/expenses/{movement['id']}/void",{"rowVersion":movement['rowVersion'],"reason":"Ajuste sintético de demostración"})['movement']
+        ledger.append(("expense",movement))
+    for i in range(20):
+        currency=2 if i%4==0 else 1
+        cents=32000+i*1100 if currency==2 else 500000+i*47500
+        day=date(2026,9,5)+timedelta(days=i*5)
+        account=call("POST","/accounts-payable",{"creditorName":f"Proveedor demostración {i+1:02}","description":f"Obligación sintética {i+1:02}",
+            "amount":cents/100,"currency":currency,"dueDate":(day+timedelta(days=25) if i<15 else anchor+timedelta(days=i)).isoformat()})['account']
+        paid=0 if i%3==0 else cents*4//10 if i%3==1 else cents
+        if paid:
+            response=call("POST",f"/accounts-payable/{account['id']}/payments",{"amount":paid/100,"currency":currency,"rowVersion":account['rowVersion'],
+                "expenseCategoryId":cats[i%8],"paymentMethod":2,"occurredAt":at(min(day+timedelta(days=5),anchor-timedelta(days=1)),14),"description":f"Pago de demostración {i+1:02}"})
+            ledger.append(("expense",response['movement']))
+        account_rows.append(("payables",account['id']))
+    summary=call("GET","/dashboard/summary?from=2026-09-01&to=2026-12-31")
+    balances={currency:{'receivables':Decimal(0),'payables':Decimal(0)} for currency in (1,2)}
+    for kind, identifier in account_rows:
+        account=call("GET",f"/accounts-{'receivable' if kind=='receivables' else 'payable'}/{identifier}")
+        balances[account['currency']][kind]+=Decimal(str(account['outstandingBalance']))
+    for finance in summary['finance']:
+        currency=finance['currency']
+        expected={kind:sum((Decimal(str(m['amount'])) for k,m in ledger if k==kind and m['currency']==currency and not m['isVoided']),Decimal(0)) for kind in ('income','expense')}
+        assert Decimal(str(finance['income']))==expected['income'] and Decimal(str(finance['expense']))==expected['expense']
+        assert Decimal(str(finance['netCashFlow']))==expected['income']-expected['expense']
+        assert Decimal(str(finance['receivableOutstanding']))==balances[currency]['receivables']
+        assert Decimal(str(finance['payableOutstanding']))==balances[currency]['payables']
+    counts={path:call("GET",f"/{path}?page=1&pageSize=1")['totalCount'] for path in
+        ('customers','drivers','vehicles','services','expense-categories','incomes','expenses','accounts-receivable','accounts-payable')}
+    assert [counts[k] for k in ('customers','drivers','vehicles','services','expense-categories','accounts-payable')]==[30,8,10,90,8,20]
+    assert summary['operations']['periodServices']==period_services
+    print(json.dumps({'syntheticOnly':True,'database':args.database,'counts':counts,'verifiedFinance':summary['finance'],'operations':summary['operations']},ensure_ascii=False))
+    call("POST","/auth/logout",{})
+
+def verify_presentation():
+    def all_rows(path):
+        result=call('GET',f'/{path}?page=1&pageSize=100')
+        rows=result['items']
+        for page in range(2,(result['totalCount']+99)//100+1): rows+=call('GET',f'/{path}?page={page}&pageSize=100')['items']
+        assert len(rows)==result['totalCount']
+        return rows
+    resources={path:all_rows(path) for path in ('customers','drivers','vehicles','services','expense-categories','incomes','expenses','accounts-receivable','accounts-payable')}
+    counts={key:len(rows) for key,rows in resources.items()}
+    assert [counts[k] for k in ('customers','drivers','vehicles','services','expense-categories','accounts-payable')]==[30,8,10,90,8,20]
+    summary=call('GET','/dashboard/summary?from=2026-09-01&to=2026-12-31')
+    expected_period=sum(date(2026,9,1)<=datetime.fromisoformat(next(leg['departureAt'] for leg in row['legs'] if leg['legType']==1)).astimezone(DR).date()<=date(2026,12,31) for row in resources['services'])
+    assert summary['operations']['periodServices']==expected_period
+    for finance in summary['finance']:
+        currency=finance['currency']
+        for key,resource in (('income','incomes'),('expense','expenses')):
+            expected=sum((Decimal(str(row['amount'])) for row in resources[resource] if row['currency']==currency and not row['isVoided'] and date(2026,9,1)<=datetime.fromisoformat(row['occurredAt']).astimezone(DR).date()<=date(2026,12,31)),Decimal(0))
+            assert Decimal(str(finance[key]))==expected
+        assert Decimal(str(finance['netCashFlow']))==Decimal(str(finance['income']))-Decimal(str(finance['expense']))
+        for key,resource in (('receivableOutstanding','accounts-receivable'),('payableOutstanding','accounts-payable')):
+            expected=sum((Decimal(str(row['outstandingBalance'])) for row in resources[resource] if row['currency']==currency and not row['isVoided']),Decimal(0))
+            assert Decimal(str(finance[key]))==expected
+        cash=call('GET',f'/reports/cash-flow?currency={currency}&from=2026-09-01&to=2026-12-31&pageSize=1')
+        assert all(Decimal(str(cash[key]))==Decimal(str(finance[key])) for key in ('income','expense','netCashFlow'))
+    for path in ('services?from=2026-09-01&to=2026-12-31','accounts-receivable','accounts-payable'):
+        join='&' if '?' in path else '?'
+        first=call('GET','/reports/'+path+join+'pageSize=1&page=1')
+        second=call('GET','/reports/'+path+join+'pageSize=1&page=2')
+        assert first['totalCount']==second['totalCount'] and first['totals']==second['totals']
+    states={state:sum(row['status']==state for row in resources['services']) for state in (1,2,3,4,5)}
+    assert states=={1:10,2:15,3:5,4:50,5:10}
+    print(json.dumps({'verified':True,'syntheticOnly':True,'counts':counts,'serviceStates':states,'operations':summary['operations'],'finance':summary['finance']},ensure_ascii=False))
+    call('POST','/auth/logout',{})
+
 email = input("Correo del administrador de evidencias: ").strip()
 password = getpass.getpass("Contraseña: ")
 csrf(); call("POST", "/auth/login", {"email": email, "password": password}); csrf()
 del password
+if presentation:
+    presentation_data()
+    sys.exit(0)
 if call("GET", "/services?page=1&pageSize=1")["totalCount"]:
     sys.exit("La base ya tiene servicios. Usa una base temporal vacía para las evidencias.")
 

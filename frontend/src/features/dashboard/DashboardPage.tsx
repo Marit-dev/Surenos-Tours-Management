@@ -139,7 +139,7 @@ export default function DashboardPage() {
         <Finance summary={summary} currency={currency} onCurrency={(c) => state.update({ moneda: c === 2 ? '2' : '' })} />
         <Charts data={result.data} currency={currency} />
         <Activity data={result.data} currency={currency} />
-        <p className="dashboard-footnote">Calculado por el servidor el {formatDate(result.data.generatedAt, true)} · Fechas de República Dominicana.</p>
+        <p className="dashboard-footnote">Última actualización: {formatDate(result.data.generatedAt, true)} · Fechas de República Dominicana.</p>
       </>}
   </div>
 }

@@ -1,0 +1,81 @@
+using System.Net;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using SurenosTours.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace SurenosTours.Api.Hosting;
+
+internal static class ProductionHosting
+{
+    public static void AddProductionHosting(this WebApplicationBuilder builder)
+    {
+        var keys = builder.Configuration["DataProtection:KeysPath"];
+        if (!string.IsNullOrWhiteSpace(keys))
+        {
+            var protection = builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.GetFullPath(keys)));
+            if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi();
+        }
+        var proxies = builder.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [];
+        if (proxies.Length > 0)
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.ForwardLimit = 1;
+                options.RequireHeaderSymmetry = true;
+                options.KnownProxies.Clear();
+                options.KnownIPNetworks.Clear();
+                foreach (var value in proxies) options.KnownProxies.Add(IPAddress.Parse(value));
+            });
+        builder.Services.AddHealthChecks().AddCheck<DatabaseReadiness>("database", tags: ["ready"]);
+        builder.Services.Configure<RouteOptions>(options => options.ConstraintMap["spa"] = typeof(SpaPathConstraint));
+    }
+
+    public static void UseTrustedForwarding(this WebApplication app)
+    {
+        if (app.Configuration.GetSection("ReverseProxy:KnownProxies").GetChildren().Any()) app.UseForwardedHeaders();
+    }
+
+    public static void UseProductionHosting(this WebApplication app)
+    {
+        if (!app.Environment.IsDevelopment()) app.Use(async (context, next) =>
+        {
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            context.Response.Headers.XFrameOptions = "DENY";
+            context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+            context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+            await next(context);
+        });
+        // Never serve a static file below /api, even if one is copied there accidentally.
+        app.UseWhen(context => !context.Request.Path.StartsWithSegments("/api"), branch => branch.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = context => context.Context.Response.Headers.CacheControl =
+                context.File.Name == "index.html" ? "no-cache" : "public,max-age=3600"
+        }));
+    }
+
+    public static void MapProductionHosting(this WebApplication app)
+    {
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
+        // Excluding API paths at route matching preserves both 404 and existing 405 responses.
+        if (File.Exists(Path.Combine(app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"), "index.html")))
+            app.MapFallbackToFile("{*path:nonfile:spa}", "index.html");
+    }
+}
+
+internal sealed class SpaPathConstraint : IRouteConstraint
+{
+    public bool Match(HttpContext? httpContext, IRouter? route, string routeKey, RouteValueDictionary values, RouteDirection routeDirection) =>
+        httpContext is not null && !httpContext.Request.Path.StartsWithSegments("/api");
+}
+
+internal sealed class DatabaseReadiness(ApplicationDbContext database) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+    {
+        try { return await database.Database.CanConnectAsync(cancellationToken) ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy(); }
+        catch { return HealthCheckResult.Unhealthy(); }
+    }
+}

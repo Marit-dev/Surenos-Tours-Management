@@ -5,7 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="../SurenosTours.Application/SurenosTours.Application.csproj" />
     <ProjectReference Include="../SurenosTours.Infrastructure/SurenosTours.Infrastructure.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
   </ItemGroup>
 </Project>
-

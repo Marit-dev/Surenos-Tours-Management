@@ -164,3 +164,7 @@ Ingresos, gastos, cuentas por cobrar y pagar, abonos, anulaciones autorizadas y 
 ## Fase 07: dashboard y reportes
 
 El panel principal es ahora un dashboard ejecutivo con indicadores operativos, finanzas separadas en DOP y USD, gráficos y actividad reciente. La sección Reportes reúne servicios, flujo de efectivo, cuentas por cobrar y cuentas por pagar, con filtros, paginación y totales que calcula el servidor. Todo es de solo lectura, con la política `ReadReports`, y no modifica el esquema ni los módulos financieros. Documentación: [dashboard](docs/api/dashboard-contracts.md), [reportes](docs/api/reports-contracts.md), [informe de fase](docs/reporting/phase-07-report.md) y [evidencias](docs/evidence/dashboard-reports/README.md).
+
+## Producción y demostración
+
+Publicación de React y ASP.NET Core en un mismo origen HTTPS, con SQL Server persistente y preparación explícita de una base sintética independiente. [Guía de publicación y recuperación](docs/deployment/README.md), [preparación y guion de demostración](docs/deployment/demonstration.md), [variables de ejemplo](docs/deployment/production.env.example) e [informe de validación y pendientes](docs/deployment/readiness-report.md). El despliegue externo requiere infraestructura y autorización; no se realiza automáticamente.

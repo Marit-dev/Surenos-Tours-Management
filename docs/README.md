@@ -41,3 +41,9 @@ Los informes anteriores conservan el estado histórico de sus respectivas fases.
 - [Contratos de reportes](api/reports-contracts.md).
 - [Informe de Fase 07](reporting/phase-07-report.md).
 - [Evidencias](evidence/dashboard-reports/README.md).
+
+## Producción y demostración
+
+- [Despliegue, configuración, SQL Server, bootstrap y recuperación](deployment/README.md).
+- [Entorno sintético independiente y guion de presentación](deployment/demonstration.md).
+- [Informe de pruebas, validación HTTPS y limitaciones](deployment/readiness-report.md).

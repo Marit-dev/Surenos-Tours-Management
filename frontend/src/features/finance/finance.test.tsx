@@ -122,7 +122,7 @@ describe('interfaces financieras React', () => {
     vi.useFakeTimers(); vi.mocked(financeApi.movements).mockResolvedValue({ items: [movement], page: 2, pageSize: 10, totalCount: 11 })
     await render(<MovementList kind="incomes" />, '/ingresos?pagina=2&moneda=2&estado=vigentes')
     expect(financeApi.movements).toHaveBeenLastCalledWith('incomes', expect.objectContaining({ page: 2, currency: 2, isVoided: false }), expect.any(AbortSignal)); const signal = vi.mocked(financeApi.movements).mock.calls[0]![2]!
-    await input('financial-search', 'prueba'); expect(signal.aborted).toBe(true); await act(async () => vi.advanceTimersByTimeAsync(300)); expect(financeApi.movements).toHaveBeenLastCalledWith('incomes', expect.objectContaining({ page: 1, search: 'prueba' }), expect.any(AbortSignal)); expect(container.textContent).toContain('sin indicadores globales')
+    await input('financial-search', 'prueba'); expect(signal.aborted).toBe(true); await act(async () => vi.advanceTimersByTimeAsync(300)); expect(financeApi.movements).toHaveBeenLastCalledWith('incomes', expect.objectContaining({ page: 1, search: 'prueba' }), expect.any(AbortSignal)); expect(container.textContent).toContain('Importes registrados por movimiento')
   })
   it('categorías usan cuadrícula y estado/página reales del servidor', async () => {
     await render(<CategoryListPage />, '/categorias-gastos?estado=inactivas'); expect(financeApi.categories).toHaveBeenLastCalledWith(expect.objectContaining({ isActive: false }), expect.any(AbortSignal)); expect(container.querySelector('.finance-category-grid')).not.toBeNull(); await click('Siguiente'); expect(financeApi.categories).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), expect.any(AbortSignal))
