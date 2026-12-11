@@ -89,10 +89,14 @@ Tras reiniciar: TLS validado con el certificado localhost renovado, SPA `/inicio
 
 ### Regresión y seguridad
 
-Release: cero errores y advertencias. 82 pruebas unitarias + 107 de integración aprobadas, ninguna omitida; resultados locales `production-closure`. Las 153 pruebas frontend, TypeScript, lint y build también se repitieron satisfactoriamente. Total: 342. Se revisan nuevamente sobre dev antes de publicar su estado final.
+Release: cero errores y advertencias. 82 pruebas unitarias + 107 de integración aprobadas, ninguna omitida; resultados locales `production-closure`. Las 153 pruebas frontend, TypeScript, lint y build también se repitieron satisfactoriamente. Total: 342. Después de integrar por avance directo en dev se repitió Release, las 189 pruebas backend con SQL real (`production-dev-final`), las 153 frontend, TypeScript, lint y build: todo correcto, sin omisiones.
 
 Se verificó que los archivos versionables no contengan PFX/PEM privados, claves privadas, credenciales, conexiones sensibles, manifiestos locales, dependencias ni compilaciones. Los certificados, claves, publicaciones, huellas de preservación y TRX permanecen ignorados. `git diff --check` sin errores; los avisos informativos de LF/CRLF no implican modificaciones de configuración Git.
 
 El generador se revisó sin ejecutarlo otra vez sobre el conjunto existente. Sus comandos de creación y carga están documentados para **una base nueva**, con contraseña oculta, identidad de instancia/base y guardia transaccional de ejecución única. [Inicio y parada de la demo existente](demonstration.md#iniciar-y-detener-la-demostración-existente) y [alojamiento externo, capacidades y compatibilidad](hosting-options.md) documentan el procedimiento de operación. Las estimaciones de recursos no provienen de una prueba de carga.
 
-La integración Git y sus hashes se consignan en el registro de cierre una vez completadas las verificaciones finales. No se contratan servicios ni se realiza despliegue externo.
+### Registro de integración
+
+Commit de implementación e integración por avance directo: `d1a534923626ea3a22e1d7d5d2915be917b8e872` (`feat: prepare production hosting and isolated demonstration`). feature/production-readiness se publicó con seguimiento antes de integrar; dev no presentaba cambios concurrentes ni conflictos. Las verificaciones finales sobre dev se ejecutaron sobre ese mismo árbol de código. El commit documental posterior únicamente registra estos resultados; su hash se obtiene con `git log -1` y se comunica en el cierre.
+
+Las dos ramas se publican con el cierre documental y se deja dev activa con árbol limpio. main no se modifica; no se fuerza ningún push ni se eliminan ramas. La inspección posterior a la integración sigue mostrando todos los conteos conservados, `pendingModelChanges=false` y readiness Healthy. Los assets de la publicación activa coinciden con los del build final de frontend. La aplicación preparada continúa en ejecución; no se contratan servicios ni se realiza despliegue externo.
