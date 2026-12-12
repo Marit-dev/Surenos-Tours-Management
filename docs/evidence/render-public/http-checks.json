@@ -1,0 +1,26 @@
+[
+  {
+    "url": "http://surenos-tours-management.onrender.com/",
+    "status": 301,
+    "location": "https://surenos-tours-management.onrender.com/",
+    "hsts": ""
+  },
+  {
+    "url": "https://surenos-tours-management.onrender.com/",
+    "status": 200,
+    "location": "",
+    "hsts": "max-age=2592000"
+  },
+  {
+    "url": "https://surenos-tours-management.onrender.com/health",
+    "status": 200,
+    "location": "",
+    "hsts": "max-age=2592000"
+  },
+  {
+    "url": "https://surenos-tours-management.onrender.com/health/ready",
+    "status": 200,
+    "location": "",
+    "hsts": "max-age=2592000"
+  }
+]
