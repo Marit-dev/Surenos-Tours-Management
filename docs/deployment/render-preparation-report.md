@@ -69,7 +69,11 @@ Los TRX se conservan en `.local/test-results/prompt29/`. La imagen ejecutada cor
 
 ## Estado de Git y preparación externa
 
-Rama de trabajo: `feature/render-deployment`, basada en `424a0a237fe0eb0167b9eaf1f8b9efb8ec7eed81`. `main`, `dev` y el commit de `v1.0.0` permanecen intactos. El Prompt 29 autoriza commits y publicación exclusivamente de esta rama, sin integración. El resultado de publicación se registra en la sección siguiente al completar Git.
+Rama de trabajo: `feature/render-deployment`, basada en `424a0a237fe0eb0167b9eaf1f8b9efb8ec7eed81`. `main`, `dev` y el commit de `v1.0.0` permanecen intactos. El Prompt 29 autoriza commits y publicación exclusivamente de esta rama, sin integración.
+
+La implementación, documentación y siete capturas se publicaron en el commit **`9446392242af0773002f68aac82f3b1703c61e10`**, `feat: prepare secure academic deployment for Render`, con seguimiento de `origin/feature/render-deployment`. Esta actualización documental de cierre se conserva como un commit posterior, sin reescribir el publicado. [Rama en GitHub](https://github.com/Marit-dev/Surenos-Tours-Management/tree/feature/render-deployment). La punta final se consulta con `git rev-parse HEAD`; el hash final y la sincronización se informan al terminar la publicación.
+
+No se creó pull request ni se integró en dev/main. No se modificó la etiqueta estable. Los cambios versionables de esta fase quedan confirmados; el único directorio ajeno a la entrega que permanece sin seguimiento es el de diagramas preexistentes, según se detalla a continuación.
 
 Los **23 archivos previamente sin seguimiento** en `docs/database/diagrams/` se preservan y se excluyen explícitamente del staging; no forman parte de esta entrega. Por ello el estado final puede mostrar ese directorio sin seguimiento aunque no haya cambios pendientes de la fase.
 
