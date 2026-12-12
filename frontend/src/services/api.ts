@@ -1,6 +1,7 @@
 import type { Problem } from '../types/security'
 
 const messages: Record<string, string> = {
+  demo_account_protected: 'La cuenta compartida de demostración está protegida. Solicita los cambios al operador.',
   category_not_found: 'No se encontró la categoría solicitada.',
   movement_not_found: 'No se encontró el movimiento solicitado.',
   account_not_found: 'No se encontró la cuenta solicitada.',

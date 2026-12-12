@@ -1,5 +1,7 @@
 # Despliegue y demostración
 
+La preparación académica gratuita tiene su propia [guía Render Free + Azure SQL Free](render-free.md), [plantilla de entorno](render.env.example) e [informe de validación](render-preparation-report.md). El despliegue externo permanece pendiente de revisión y de los pasos manuales en los portales; no reemplaza la demostración local.
+
 La publicación reúne React compilado y ASP.NET Core en el mismo origen HTTPS. Vite sigue separado en desarrollo. No hay CORS nuevo ni cambios de reglas, entidades o migraciones. La API no migra ni crea usuarios al arrancar normalmente.
 
 ## Alternativa de alojamiento

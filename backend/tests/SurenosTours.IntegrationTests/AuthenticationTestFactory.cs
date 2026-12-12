@@ -8,12 +8,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Configuration;
 using SurenosTours.Application.Security;
 using SurenosTours.Infrastructure.Persistence;
 
 namespace SurenosTours.IntegrationTests;
 
-internal sealed class AuthenticationTestFactory(string connectionString, string environment = "Development")
+internal sealed class AuthenticationTestFactory(string connectionString, string environment = "Development", IReadOnlyDictionary<string,string?>? configuration = null)
     : WebApplicationFactory<Program>
 {
     public TestTimeProvider Clock { get; } = new();
@@ -21,6 +22,7 @@ internal sealed class AuthenticationTestFactory(string connectionString, string 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
+        if (configuration is not null) builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(configuration));
         builder.ConfigureServices(services =>
         {
             // Replace all DbContext configuration, so no test can use the permanent development database.

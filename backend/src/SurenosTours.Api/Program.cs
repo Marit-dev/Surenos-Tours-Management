@@ -12,6 +12,7 @@ using SurenosTours.Application.Reporting;
 using SurenosTours.Api.Reporting;
 using SurenosTours.Api.Hosting;
 using SurenosTours.Infrastructure.Persistence;
+using SurenosTours.Infrastructure.Identity;
 
 var initializeRoles = args.Contains("--initialize-security", StringComparer.Ordinal);
 var bootstrapAdmin = args.Contains("--bootstrap-admin", StringComparer.Ordinal);
@@ -23,9 +24,9 @@ builder.Services.AddSecurityOpenApi(builder.Environment);
 builder.Services.AddHealthChecks();
 builder.Services.AddProblemDetails();
 builder.Services.AddDataProtection().SetApplicationName("SurenosToursManagement");
-builder.Services.AddApiSecurity(builder.Environment);
+builder.Services.AddApiSecurity(builder.Environment, builder.Configuration);
 builder.AddProductionHosting();
-if (builder.Configuration.GetValue<bool>("Demo:Enabled")) builder.Services.AddScoped<DemoPreparation>();
+builder.Services.AddScoped<DemoPreparation>();
 builder.Services.AddScoped<CustomerCatalog>();
 builder.Services.AddScoped<DriverCatalog>();
 builder.Services.AddScoped<VehicleCatalog>();
@@ -35,6 +36,7 @@ builder.Services.AddScoped<ReportingQueries>();
 builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(new ExplicitOffsetConverter()));
 
 var app = builder.Build();
+app.Services.GetRequiredService<AcademicDemoAccess>().Validate();
 
 // Explicit command modes only. Normal startup never migrates or bootstraps accounts.
 if (initializeRoles || bootstrapAdmin)
@@ -74,7 +76,8 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseHsts();
-    app.UseHttpsRedirection();
+    // Render probes liveness over its private HTTP hop; no application data is exposed.
+    app.UseWhen(context => context.Request.Path != "/health", branch => branch.UseHttpsRedirection());
 }
 
 app.UseProductionHosting();
@@ -101,6 +104,7 @@ app.MapReportingEndpoints();
 app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions { Predicate = _ => false });
 app.MapProductionHosting();
 app.MapDemoPreparation();
+app.MapPublicAccess();
 
 app.Run();
 

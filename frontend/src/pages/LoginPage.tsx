@@ -8,6 +8,7 @@ import { Notice, Spinner } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
 import { messageOf } from '../services/api'
 import { emailError } from '../utils/validation'
+import LoginPublicAccess from './LoginPublicAccess'
 
 const reasonMessages = {
   expired: 'Tu sesión ya no está disponible. Inicia sesión nuevamente para continuar.',
@@ -69,6 +70,7 @@ export default function LoginPage() {
           {error && <Notice>{error}</Notice>}
           <button className="button button-primary login-submit" type="submit" disabled={busy}>{busy ? <><Spinner />Verificando acceso…</> : 'Iniciar sesión'}</button>
         </form>
+        <LoginPublicAccess busy={busy} onUse={(demoEmail, demoPassword) => { setEmail(demoEmail); setPassword(demoPassword); setErrors({}); setError(''); form.current?.querySelector<HTMLButtonElement>('[type="submit"]')?.focus() }} />
         <p className="login-help">¿Necesitas acceso? Consulta con el administrador.</p>
         <div className="login-privacy"><Icon name="shield" /><p>Tu acceso es personal.<br />Nunca compartas tu contraseña.</p></div>
       </div>

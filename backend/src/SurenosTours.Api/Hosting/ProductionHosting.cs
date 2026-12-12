@@ -18,16 +18,23 @@ internal static class ProductionHosting
             var protection = builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.GetFullPath(keys)));
             if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi();
         }
-        var proxies = builder.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [];
-        if (proxies.Length > 0)
-            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
             {
+                var proxies = builder.Configuration.GetSection("ReverseProxy:KnownProxies").Get<string[]>() ?? [];
+                var networks = builder.Configuration.GetSection("ReverseProxy:KnownNetworks").Get<string[]>() ?? [];
+                if (proxies.Length == 0 && networks.Length == 0) return;
                 options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
                 options.ForwardLimit = 1;
                 options.RequireHeaderSymmetry = true;
                 options.KnownProxies.Clear();
                 options.KnownIPNetworks.Clear();
                 foreach (var value in proxies) options.KnownProxies.Add(IPAddress.Parse(value));
+                foreach (var value in networks)
+                {
+                    var network = System.Net.IPNetwork.Parse(value);
+                    if (network.PrefixLength == 0) throw new InvalidOperationException("Do not trust every network as a reverse proxy.");
+                    options.KnownIPNetworks.Add(network);
+                }
             });
         builder.Services.AddHealthChecks().AddCheck<DatabaseReadiness>("database", tags: ["ready"]);
         builder.Services.Configure<RouteOptions>(options => options.ConstraintMap["spa"] = typeof(SpaPathConstraint));
@@ -35,7 +42,8 @@ internal static class ProductionHosting
 
     public static void UseTrustedForwarding(this WebApplication app)
     {
-        if (app.Configuration.GetSection("ReverseProxy:KnownProxies").GetChildren().Any()) app.UseForwardedHeaders();
+        if (app.Configuration.GetSection("ReverseProxy:KnownProxies").GetChildren().Any()
+            || app.Configuration.GetSection("ReverseProxy:KnownNetworks").GetChildren().Any()) app.UseForwardedHeaders();
     }
 
     public static void UseProductionHosting(this WebApplication app)

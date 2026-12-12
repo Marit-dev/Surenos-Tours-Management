@@ -10,7 +10,12 @@ using SurenosTours.Application.Security;
 using SurenosTours.Infrastructure;
 using SurenosTours.Infrastructure.Persistence;
 
-var manifest = Path.GetFullPath(".local/demo/environment.json");
+if (args.Contains("prepare-cloud")) { await CloudPreparation.RunAsync(args); return; }
+var manifestIndex=Array.IndexOf(args,"--manifest");
+var manifest=Path.GetFullPath(manifestIndex>=0 && manifestIndex+1<args.Length ? args[manifestIndex+1] : ".local/demo/environment.json");
+var localRoot=Path.GetFullPath(".local")+Path.DirectorySeparatorChar;
+if(!manifest.StartsWith(localRoot,StringComparison.OrdinalIgnoreCase) || Path.GetExtension(manifest)!=".json")
+    throw new InvalidOperationException("The demo manifest must be a JSON file below the workspace .local directory.");
 if (args.Contains("inspect"))
 {
     var meta = JsonSerializer.Deserialize<Dictionary<string,string>>(await File.ReadAllTextAsync(manifest))!;

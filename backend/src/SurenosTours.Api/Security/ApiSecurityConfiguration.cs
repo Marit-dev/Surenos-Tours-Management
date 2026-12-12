@@ -14,7 +14,7 @@ internal static class ApiSecurityConfiguration
     public const string CsrfHeader = "X-CSRF-TOKEN";
     public const string LoginLimiter = "login";
 
-    public static IServiceCollection AddApiSecurity(this IServiceCollection services, IHostEnvironment environment)
+    public static IServiceCollection AddApiSecurity(this IServiceCollection services, IHostEnvironment environment, IConfiguration configuration)
     {
         var development = environment.IsDevelopment();
         services.AddAuthentication(IdentityConstants.ApplicationScheme)
@@ -53,6 +53,22 @@ internal static class ApiSecurityConfiguration
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = 429;
+            if (configuration.GetValue<bool>("Demo:Enabled") && configuration.GetValue<bool>("Demo:PublicAccessEnabled"))
+            {
+                var publicEmail = configuration["Demo:PublicEmail"]?.Trim() ?? "";
+                bool Shared(HttpContext c) => c.User.Identity?.IsAuthenticated == true && string.Equals(c.User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value, publicEmail, StringComparison.OrdinalIgnoreCase);
+                bool Writing(HttpContext c) => Shared(c) && c.Request.Path.StartsWithSegments("/api") && !HttpMethods.IsGet(c.Request.Method) && !HttpMethods.IsHead(c.Request.Method);
+                options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+                    PartitionedRateLimiter.Create<HttpContext, string>(c => !c.Request.Path.StartsWithSegments("/api") || c.User.IsInRole(SecurityRoles.Administrator)
+                        ? RateLimitPartition.GetNoLimiter("operator")
+                        : RateLimitPartition.GetFixedWindowLimiter("demo-global", _ => new FixedWindowRateLimiterOptions { PermitLimit=600, Window=TimeSpan.FromMinutes(1), QueueLimit=0 })),
+                    PartitionedRateLimiter.Create<HttpContext, string>(c => !Writing(c)
+                        ? RateLimitPartition.GetNoLimiter("read")
+                        : RateLimitPartition.GetFixedWindowLimiter("shared-writes-minute", _ => new FixedWindowRateLimiterOptions { PermitLimit=20, Window=TimeSpan.FromMinutes(1), QueueLimit=0 })),
+                    PartitionedRateLimiter.Create<HttpContext, string>(c => !Writing(c)
+                        ? RateLimitPartition.GetNoLimiter("read")
+                        : RateLimitPartition.GetFixedWindowLimiter("shared-writes-hour", _ => new FixedWindowRateLimiterOptions { PermitLimit=120, Window=TimeSpan.FromHours(1), QueueLimit=0 })));
+            }
             options.AddPolicy(LoginLimiter, context => RateLimitPartition.GetFixedWindowLimiter(
                 context.Connection.RemoteIpAddress?.ToString() ?? "local",
                 _ => new FixedWindowRateLimiterOptions

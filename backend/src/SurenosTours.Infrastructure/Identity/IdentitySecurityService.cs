@@ -13,7 +13,8 @@ internal sealed class IdentitySecurityService(
     SignInManager<ApplicationUser> signIn,
     SecurityTransactions transactions,
     UnknownPasswordVerifier unknownPasswords,
-    IHttpContextAccessor httpContext) : IAccountAccess, IUserAdministration
+    IHttpContextAccessor httpContext,
+    AcademicDemoAccess demoAccess) : IAccountAccess, IUserAdministration
 {
     private async Task<UserResponse> DescribeAsync(ApplicationUser user) =>
         new(user.Id, user.Email ?? string.Empty, user.DisplayName, user.IsActive,
@@ -50,7 +51,7 @@ internal sealed class IdentitySecurityService(
         }
 
         var wasLocked = user.LockoutEnabled && user.LockoutEnd > DateTimeOffset.UtcNow;
-        var result = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        var result = await signIn.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: !demoAccess.IsShared(user));
         if (result.IsLockedOut && !wasLocked)
         {
             var revoked = await users.UpdateSecurityStampAsync(user);
@@ -82,8 +83,12 @@ internal sealed class IdentitySecurityService(
         await using var transaction = await transactions.BeginAsync(cancellationToken);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null || !user.IsActive) return SecurityResult<bool>.Fail(IdentityResults.InvalidCredentials);
-        var result = await users.UpdateSecurityStampAsync(user);
-        if (!result.Succeeded) return SecurityResult<bool>.Fail(IdentityResults.Failure(result));
+        // A shared visitor must not sign out every other visitor by closing their own session.
+        if (!demoAccess.IsShared(user))
+        {
+            var result = await users.UpdateSecurityStampAsync(user);
+            if (!result.Succeeded) return SecurityResult<bool>.Fail(IdentityResults.Failure(result));
+        }
         await transactions.AuditAsync("UserSignedOut", user.Id, userId, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         await httpContext.HttpContext!.SignOutAsync(IdentityConstants.ApplicationScheme);
@@ -96,6 +101,7 @@ internal sealed class IdentitySecurityService(
         await using var transaction = await transactions.BeginAsync(cancellationToken);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null || !user.IsActive) return SecurityResult<bool>.Fail(IdentityResults.InvalidCredentials);
+        if (demoAccess.IsShared(user)) return SecurityResult<bool>.Fail(AcademicDemoAccess.Protected);
         var result = await users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
         if (!result.Succeeded) return SecurityResult<bool>.Fail(IdentityResults.Failure(result));
         result = await users.UpdateSecurityStampAsync(user);
@@ -153,6 +159,12 @@ internal sealed class IdentitySecurityService(
         };
         var result = await users.CreateAsync(user, request.Password);
         if (!result.Succeeded) return SecurityResult<UserResponse>.Fail(IdentityResults.Failure(result));
+        if (demoAccess.IsShared(user))
+        {
+            if (request.Role != SecurityRoles.Administrative) return SecurityResult<UserResponse>.Fail(AcademicDemoAccess.Protected);
+            result = await users.SetLockoutEnabledAsync(user, false);
+            if (!result.Succeeded) return SecurityResult<UserResponse>.Fail(IdentityResults.Failure(result));
+        }
         result = await users.AddToRoleAsync(user, request.Role);
         if (!result.Succeeded) return SecurityResult<UserResponse>.Fail(IdentityResults.Failure(result));
         await transactions.AuditAsync("UserCreated", user.Id, actorId, cancellationToken);
@@ -167,6 +179,8 @@ internal sealed class IdentitySecurityService(
         if (!await IsActiveAdministratorAsync(actorId, cancellationToken)) return SecurityResult<UserResponse>.Fail(IdentityResults.Forbidden);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null) return SecurityResult<UserResponse>.Fail(IdentityResults.NotFound);
+        if (demoAccess.IsShared(user) || (demoAccess.Enabled && string.Equals(request.Email.Trim(), demoAccess.Email, StringComparison.OrdinalIgnoreCase)))
+            return SecurityResult<UserResponse>.Fail(AcademicDemoAccess.Protected);
         user.DisplayName = request.DisplayName.Trim();
         var result = await users.SetEmailAsync(user, request.Email.Trim());
         if (!result.Succeeded) return SecurityResult<UserResponse>.Fail(IdentityResults.Failure(result));
@@ -186,6 +200,7 @@ internal sealed class IdentitySecurityService(
         if (!await IsActiveAdministratorAsync(actorId, cancellationToken)) return SecurityResult<bool>.Fail(IdentityResults.Forbidden);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null) return SecurityResult<bool>.Fail(IdentityResults.NotFound);
+        if (demoAccess.IsShared(user)) return SecurityResult<bool>.Fail(AcademicDemoAccess.Protected);
         if (!request.IsActive!.Value && await IsLastActiveAdministratorAsync(user, cancellationToken))
             return SecurityResult<bool>.Fail(IdentityResults.LastAdministrator);
         if (user.IsActive == request.IsActive) return SecurityResult<bool>.Ok(true);
@@ -205,6 +220,7 @@ internal sealed class IdentitySecurityService(
         if (!await IsActiveAdministratorAsync(actorId, cancellationToken)) return SecurityResult<bool>.Fail(IdentityResults.Forbidden);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null) return SecurityResult<bool>.Fail(IdentityResults.NotFound);
+        if (demoAccess.IsShared(user)) return SecurityResult<bool>.Fail(AcademicDemoAccess.Protected);
         if (request.Role != SecurityRoles.Administrator && await IsLastActiveAdministratorAsync(user, cancellationToken))
             return SecurityResult<bool>.Fail(IdentityResults.LastAdministrator);
         var currentRoles = await users.GetRolesAsync(user);
@@ -227,6 +243,7 @@ internal sealed class IdentitySecurityService(
         if (!await IsActiveAdministratorAsync(actorId, cancellationToken)) return SecurityResult<bool>.Fail(IdentityResults.Forbidden);
         var user = await users.FindByIdAsync(userId.ToString());
         if (user is null) return SecurityResult<bool>.Fail(IdentityResults.NotFound);
+        if (demoAccess.IsShared(user)) return SecurityResult<bool>.Fail(AcademicDemoAccess.Protected);
         // The reset token stays in process memory and is never returned, logged or persisted.
         var token = await users.GeneratePasswordResetTokenAsync(user);
         var result = await users.ResetPasswordAsync(user, token, request.NewPassword);

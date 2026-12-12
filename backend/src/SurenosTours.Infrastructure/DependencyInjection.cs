@@ -52,6 +52,7 @@ public static class DependencyInjection
         services.AddScoped<SurenosTours.Application.Reporting.IReportingRepository, SurenosTours.Infrastructure.Reporting.ReportingRepository>();
         services.AddScoped<SecurityTransactions>();
         services.AddSingleton<UnknownPasswordVerifier>();
+        services.AddSingleton<AcademicDemoAccess>();
         services.AddScoped<IdentitySecurityService>();
         services.AddScoped<IAccountAccess>(provider => provider.GetRequiredService<IdentitySecurityService>());
         services.AddScoped<IUserAdministration>(provider => provider.GetRequiredService<IdentitySecurityService>());
