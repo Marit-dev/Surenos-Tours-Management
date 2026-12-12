@@ -11,6 +11,7 @@ using SurenosTours.Infrastructure;
 using SurenosTours.Infrastructure.Persistence;
 
 if (args.Contains("prepare-cloud")) { await CloudPreparation.RunAsync(args); return; }
+if (args.Contains("inspect-cloud")) { await CloudPreparation.InspectAsync(args); return; }
 var manifestIndex=Array.IndexOf(args,"--manifest");
 var manifest=Path.GetFullPath(manifestIndex>=0 && manifestIndex+1<args.Length ? args[manifestIndex+1] : ".local/demo/environment.json");
 var localRoot=Path.GetFullPath(".local")+Path.DirectorySeparatorChar;

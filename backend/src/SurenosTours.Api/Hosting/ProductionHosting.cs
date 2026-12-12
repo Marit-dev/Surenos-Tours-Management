@@ -42,6 +42,20 @@ internal static class ProductionHosting
 
     public static void UseTrustedForwarding(this WebApplication app)
     {
+        if (app.Configuration.GetValue<bool>("ReverseProxy:LogPeer"))
+        {
+            var reported = 0;
+            app.Use(async (context, next) =>
+            {
+                // Setup only: observe the transport peer, never trust a header automatically.
+                // Do not log request paths, header values, cookies, credentials or tokens.
+                if (context.Request.Path != "/health" && context.Request.Path != "/health/ready"
+                    && context.Request.Headers.ContainsKey("X-Forwarded-Proto")
+                    && Interlocked.Exchange(ref reported, 1) == 0)
+                    app.Logger.LogWarning("Proxy setup: immediate transport peer {Peer}. Confirm the ingress before adding it to KnownProxies; disable ReverseProxy:LogPeer afterwards.", context.Connection.RemoteIpAddress);
+                await next(context);
+            });
+        }
         if (app.Configuration.GetSection("ReverseProxy:KnownProxies").GetChildren().Any()
             || app.Configuration.GetSection("ReverseProxy:KnownNetworks").GetChildren().Any()) app.UseForwardedHeaders();
     }

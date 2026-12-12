@@ -1,5 +1,5 @@
 using System.Data;
-using System.Text.RegularExpressions;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using SurenosTours.Domain.Entities;
 
@@ -10,7 +10,9 @@ public sealed class DemoPreparation(ApplicationDbContext database)
 {
     public async Task<bool> MatchesAsync(string expectedDatabase, CancellationToken ct)
     {
-        if (!Regex.IsMatch(expectedDatabase, "^SurenosTours_Demo_[0-9a-f]{32}$")) return false;
+        if (!DemoDatabaseTarget.IsGeneratedDemoName(expectedDatabase)
+            && (expectedDatabase != DemoDatabaseTarget.MonsterDatabase
+                || !DemoDatabaseTarget.IsAuthorizedMonster(new SqlConnectionStringBuilder(database.Database.GetConnectionString())))) return false;
         var actual = await database.Database.SqlQueryRaw<string>("SELECT DB_NAME() AS [Value]").SingleAsync(ct);
         return string.Equals(actual, expectedDatabase, StringComparison.Ordinal);
     }

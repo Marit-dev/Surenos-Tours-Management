@@ -16,7 +16,7 @@ public sealed class ReverseProxyTests
             .UseEnvironment("Production")
             .ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string,string?>
             {
-                ["ReverseProxy:KnownNetworks:0"]="192.0.2.0/24", ["https_port"]="443"
+                ["ReverseProxy:KnownNetworks:0"]="192.0.2.0/24", ["https_port"]="443", ["ReverseProxy:LogPeer"]="true"
             })));
         var server = factory.Server;
         async Task<HttpContext> Send(string address, string path, bool forwarded) => await server.SendAsync(context =>

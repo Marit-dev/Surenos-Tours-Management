@@ -30,8 +30,8 @@ remote_demo = (presentation and args.allow_remote_demo and target.scheme == "htt
 local_demo = target.hostname in ("localhost", "127.0.0.1") and target.port not in (None,5080,5173)
 if (target.scheme not in ("http", "https") or not (local_demo or remote_demo) or target.path.rstrip("/") != "/api"
         or target.username or target.password or target.query or target.fragment
-        or not re.fullmatch(prefix + r"[0-9a-f]{32}", args.database)):
-    parser.error("Usa una API local exclusiva (puerto distinto de desarrollo) y una base nueva SurenosTours_Phase07Evidence_<GUID de 32 caracteres>.")
+        or not (re.fullmatch(prefix + r"[0-9a-f]{32}", args.database) or (remote_demo and args.database == "db87223"))):
+    parser.error("Usa una instancia sintética autorizada: base generada local o el origen Render confirmado para db87223.")
 if presentation and (not args.authorize_demo or target.scheme != "https" or not args.instance):
     parser.error("La presentación exige HTTPS, --authorize-demo y --instance; nunca usar una base empresarial.")
 if presentation:
