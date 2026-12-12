@@ -35,6 +35,8 @@ La inspección inicial confirmó TLS con validación normal, servidor SQL 2025 v
 
 **No volver a ejecutar `prepare-cloud` ni las migraciones sobre esta instancia.** El paso pendiente es el bootstrap oficial `SurenosTours.Api.dll --bootstrap-admin`, con `ConnectionStrings__DefaultConnection` y `Bootstrap__DisplayName`, `Bootstrap__Email`, `Bootstrap__Password` suministrados privadamente. Ese comando crea los roles y el primer operador sin restablecer uno existente; después se retiran las variables `Bootstrap__*`. La terminal privada de cuentas debe completarse antes. El material de esta operación está protegido bajo `.local/monster-render/` y no se publica.
 
+**Actualización tras el suministro privado:** el bootstrap oficial ya se ejecutó correctamente. Se verificaron **1 usuario, 2 roles, 1 Administrator activo y 0 cargas sintéticas**. No repetirlo. Las contraseñas privada y pública son distintas; los valores de Render quedaron preparados bajo `.local/monster-render/`, cifrados con DPAPI en los campos sensibles. La cuenta Administrative y los datos esperan la URL HTTPS real del servicio.
+
 La herramienta admite exclusivamente esta combinación pública de MonsterASP.NET, su base y login, puerto 1433 y TLS validado; las demás bases se rechazan. Se mantienen el esquema, migraciones, negocio y guardas existentes. La autorización explícita es `--authorize-monster-db87223`.
 
 ```powershell
