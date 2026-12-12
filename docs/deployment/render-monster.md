@@ -31,13 +31,17 @@ Render suministra `PORT` y `RENDER_EXTERNAL_HOSTNAME`; el script existente respe
 
 La inspección inicial confirmó TLS con validación normal, servidor SQL 2025 versión `17.0.5065.9`, login/base `db87223`, cero tablas de usuario y permisos CREATE TABLE/ALTER. Por tanto no hay migraciones/usuarios previos del Prompt 30 que duplicar. La contraseña SQL se recibió por entrada oculta y se almacena solo bajo `.local` cifrada con DPAPI.
 
+**Estado ejecutado en el Prompt 31:** se aplicaron una sola vez `20261202112711_InitialDomainModel` y `20261202120416_UniqueUserEmail`. La verificación posterior confirmó **19 tablas**, dos entradas correctas en `__EFMigrationsHistory`, **0 usuarios, 0 roles y 0 reclamaciones de carga**. La conexión y las capacidades transaccionales también se verificaron desde el runtime Linux con su confianza de certificados predeterminada. No se modificaron bases locales.
+
+**No volver a ejecutar `prepare-cloud` ni las migraciones sobre esta instancia.** El paso pendiente es el bootstrap oficial `SurenosTours.Api.dll --bootstrap-admin`, con `ConnectionStrings__DefaultConnection` y `Bootstrap__DisplayName`, `Bootstrap__Email`, `Bootstrap__Password` suministrados privadamente. Ese comando crea los roles y el primer operador sin restablecer uno existente; después se retiran las variables `Bootstrap__*`. La terminal privada de cuentas debe completarse antes. El material de esta operación está protegido bajo `.local/monster-render/` y no se publica.
+
 La herramienta admite exclusivamente esta combinación pública de MonsterASP.NET, su base y login, puerto 1433 y TLS validado; las demás bases se rechazan. Se mantienen el esquema, migraciones, negocio y guardas existentes. La autorización explícita es `--authorize-monster-db87223`.
 
 ```powershell
 dotnet build database/tools/DemoEnvironment -c Release -p:UseAppHost=false -o .local/monster-render/tool
 # Con ConnectionStrings__DefaultConnection suministrada privadamente:
 dotnet .local/monster-render/tool/DemoEnvironment.dll inspect-cloud --authorize-monster-db87223
-# Solo después de confirmar que está vacía y suministrar Bootstrap__* privadamente:
+# Referencia para una preparación DESDE CERO autorizada; NO repetir en la instancia ya migrada:
 dotnet .local/monster-render/tool/DemoEnvironment.dll prepare-cloud --authorize-demo --authorize-monster-db87223
 ```
 
@@ -73,3 +77,5 @@ Verificar login, copiar/autorrellenar, dashboard, transporte, finanzas DOP/USD y
 ## Intervención necesaria
 
 El usuario suministra las cuentas en la terminal privada, contrata Starter y conecta el repositorio desde Render. Hace falta la URL real y la evidencia del ingress para concluir la configuración y ejecutar la carga remota. No se contrata nada automáticamente ni se modifican main, dev o v1.0.0.
+
+Para cargar variables sin imprimir secretos: una vez suministradas las cuentas, se prepara `.local/monster-render/render-public.env` (solo valores no secretos) y los valores sensibles permanecen cifrados con DPAPI. En este equipo, `pwsh -NoProfile -File .local/monster-render/copy-render-value.ps1 -Name ConnectionStrings__DefaultConnection` copia únicamente la cadena SQL para pegarla en su variable de Render; repetir con `-Name Demo__PublicPassword` para la contraseña pública. No pegar esos valores en chat, logs ni archivos versionados. El archivo público no incluye ambos secretos ni las credenciales privadas del operador.
