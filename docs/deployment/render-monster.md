@@ -22,8 +22,8 @@ Prompt 31, 12 de diciembre de 2026. Esta estrategia reemplaza Azure/Render Free 
 | `Demo__DatabaseName` | **`db87223`** |
 | `Demo__InstanceId` | GUID persistido en `.local/monster-render/deployment.json` |
 | `DataProtection__KeysPath` | `/tmp/surenos-keys` |
-| `ReverseProxy__LogPeer` | `true` solo durante la identificación inicial del ingress |
-| `ReverseProxy__KnownProxies__0` | IP **confirmada** del proxy inmediato; no inventarla ni usar una IP Outbound |
+| `ReverseProxy__RenderHttpsOnly` | `true`, modo explícito acotado a este servicio y hostname Render, sin aceptar cabeceras reenviadas |
+| `ReverseProxy__LogPeer` | `false` después de completar el diagnóstico |
 
 Render suministra `PORT` y `RENDER_EXTERNAL_HOSTNAME`; el script existente respeta ambos. No configurar Azure, IP interna de MonsterASP.NET, secretos `Bootstrap__*`, `VITE_*` privados ni confianza global en proxies. No se necesita PFX: Render termina HTTPS. Las claves Data Protection son efímeras; un reemplazo de instancia puede cerrar sesiones sin perder SQL. No se añade un disco de pago.
 
@@ -53,7 +53,13 @@ No utilizar `TrustServerCertificate=True` aunque aparezca en la cadena inicial d
 
 ## Primer deploy y proxy real
 
-Después de completar variables y preparar la base, desplegar manualmente la rama. `/health` debe responder 200. Abrir la URL HTTPS real asignada; con `ReverseProxy__LogPeer=true` se registra una sola IP de transporte inmediata al llegar una petición con cabecera reenviada, sin cookies, tokens ni credenciales. Confirmar en la topología del servicio que corresponde al ingress, añadir la IP o CIDR mínimo verificado y retirar el diagnóstico (`false`). No se confía automáticamente en lo observado.
+Se observó un 307 de HTTPS hacia sí mismo mientras `/health` respondía 200. `UseTrustedForwarding` ya precedía a `UseHttpsRedirection`. El diagnóstico mostró `10.24.219.45` y, tras redeploy, `10.28.11.230`; además ASP.NET registró longitudes diferentes entre `X-Forwarded-For` y `X-Forwarded-Proto`. Una IP fija no proporciona una configuración estable y no se infieren CIDR de ingress a partir de dos direcciones ni de Outbound.
+
+La solución específica es `ReverseProxy__RenderHttpsOnly=true`. Render garantiza HTTP público → HTTPS antes de terminar TLS y reenviar por HTTP interno. El modo aplica el esquema público fijo documentado por Microsoft para esa topología: solo Production, `RENDER=true`, service ID `srv-dcejh9nf3r2c73culr5g` y hostname `surenos-tours-management.onrender.com`; rechaza otras plataformas/hosts y la activación de confianza global. **No procesa X-Forwarded-For, Proto ni Host**, por lo que no acepta identidad/esquema de cabeceras arbitrarias. No cambia TLS, cookies Secure, CSRF ni reglas de negocio. La IP para límites/logs es la del transporte, agrupando clientes por proxy de forma conservadora; no se afirma recuperar la IP original del visitante.
+
+Después de publicar el código, agregar esa variable y elegir **Save, rebuild, and deploy**, o guardar y desplegar el último commit manualmente. Retirar la IP fija anterior de `ReverseProxy__KnownProxies__0`. No basta reutilizar una imagen anterior mediante Save and deploy. Tras verificar el acceso, establecer `ReverseProxy__LogPeer=false` y comprobar nuevamente. El modo estándar por IP/CIDR explícito permanece sin cambios para otros alojamientos.
+
+Referencias: [terminación TLS y redirección de Render](https://render.com/docs/web-services#connecting-from-the-public-internet), [esquema fijo cuando el proxy exige HTTPS público](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0#when-it-isnt-possible-to-add-forwarded-headers).
 
 Comprobar `/health/ready`, redirección HTTP→HTTPS, ausencia de bucles y CSRF/cookies Secure. No usar `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, listas vacías que confíen en todos ni redes universales. Si la cadena real de cabeceras/topología no coincide con el salto simétrico configurado, revisar con evidencia del servicio antes de cambiarla.
 

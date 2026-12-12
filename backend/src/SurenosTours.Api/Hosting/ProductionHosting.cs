@@ -42,6 +42,35 @@ internal static class ProductionHosting
 
     public static void UseTrustedForwarding(this WebApplication app)
     {
+        if (app.Configuration.GetValue<bool>("ReverseProxy:RenderHttpsOnly"))
+        {
+            // Render enforces HTTPS at its public edge and forwards over internal HTTP.
+            // Its ingress IPs rotate and its forwarded header lists are asymmetric.
+            // Use the documented fixed public scheme only for this explicit deployment;
+            // never trust caller-supplied scheme, host or client-IP headers in this mode.
+            const string publicHost = "surenos-tours-management.onrender.com";
+            if (!app.Environment.IsProduction() || app.Configuration["RENDER"] != "true"
+                || app.Configuration["RENDER_SERVICE_ID"] != "srv-dcejh9nf3r2c73culr5g"
+                || app.Configuration["RENDER_EXTERNAL_HOSTNAME"] != publicHost
+                || app.Configuration.GetValue<bool>("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
+                || app.Configuration.GetValue<bool>("DOTNET_FORWARDEDHEADERS_ENABLED")
+                || app.Configuration.GetValue<bool>("ForwardedHeaders_Enabled"))
+                throw new InvalidOperationException("RenderHttpsOnly requires the authorized Render HTTPS service and global forwarded-header trust must be disabled.");
+            app.Use(async (context, next) =>
+            {
+                // Health probes use the internal hostname and expose no application data.
+                if (context.Request.Path != "/health"
+                    && (!string.Equals(context.Request.Host.Host, publicHost, StringComparison.OrdinalIgnoreCase)
+                        || context.Request.Host.Port is not (null or 443)))
+                {
+                    context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                    return;
+                }
+                context.Request.Scheme = "https";
+                await next(context);
+            });
+            return;
+        }
         if (app.Configuration.GetValue<bool>("ReverseProxy:LogPeer"))
         {
             var reported = 0;
